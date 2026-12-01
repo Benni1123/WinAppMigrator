@@ -4,6 +4,12 @@ All notable project changes are tracked here.
 
 ## Unreleased — local batch edition
 
+- Added **Find additional data folders** for single and batch exports: bounded configuration,
+  registry and shortcut hints, local file-URI support, evidence/size display and explicit per-app
+  confirmation. A fresh export-time search revalidates picks.
+- Confirmed supplemental folders are saved as separate data-only ZIPs with original path mapping,
+  hashes and skipped entries. They never widen app integrations or silently overwrite target data.
+
 - Added default-off **Include sensitive files** to both single-app and batch exports.
   App-scoped files are copied verbatim without decryption; user-data/license choices and
   registry secret filtering remain separate. Opted-in exports carry `_sensitive` in their

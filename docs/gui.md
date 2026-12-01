@@ -2,6 +2,14 @@
 
 ## Local batch edition
 
+**Find additional data folders** starts a cancellable background job for the current single app
+or batch selection. Each app has a separate suggestion group (path, reason, bounded size estimate).
+Every proposal starts unchecked. App/source/profile and selected-batch changes invalidate results;
+exports wait for the search to finish. Explicitly picked folders are forwarded by app identity to
+the existing sequential build worker, which produces supplemental data-only ZIPs after verifying
+the app installer. The app result reports the separate archive and skipped-file count.
+The ZIP is not automatically restored; its manifest explains path mapping/manual recovery.
+
 The main app list has a checkbox at the reading start of every row, separate from the
 row's single-app detail selection. The existing search/filter/sort controls also work for batch
 selection. Select-filtered and clear-selection actions sit above the table; choosing a checkbox

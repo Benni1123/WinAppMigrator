@@ -9,7 +9,7 @@ pub(crate) struct BatchState {
     user_data: bool,
     license: bool,
     sensitive_files: bool,
-    confirmed: bool,
+    pub(crate) confirmed: bool,
     receiver: Option<Receiver<BatchMessage>>,
     scan_monitor: Option<ScanMonitor>,
     build_monitor: Option<BuildMonitor>,
@@ -90,9 +90,11 @@ impl WinAppMigratorApp {
                             &t!("app-option-sensitive-files-warning"),
                         );
                     }
+                    self.draw_additional_data(ui, true);
                     ui.checkbox(&mut self.batch.confirmed, t!("app-batch-confirm"));
                     let can_start = !self.batch.selected.is_empty()
                         && self.batch.confirmed
+                        && !self.additional.searching()
                         && self.stub_available
                         && Path::new(self.batch.output.trim()).is_absolute();
                     start = ui
@@ -119,6 +121,7 @@ impl WinAppMigratorApp {
         if self.is_building() {
             return;
         }
+        self.clear_additional_data();
         if checked {
             self.batch.selected.insert(index);
             if self.batch.output.is_empty() {
@@ -139,6 +142,7 @@ impl WinAppMigratorApp {
                     }
                 }
                 if ui.button(t!("app-batch-clear")).clicked() {
+                    self.clear_additional_data();
                     self.batch.selected.clear();
                     self.batch.confirmed = false;
                 }
@@ -149,7 +153,7 @@ impl WinAppMigratorApp {
     }
 
     fn start_batch(&mut self) {
-        if self.is_building() {
+        if self.is_building() || self.additional.searching() {
             return;
         }
         let Some(stub) = installer_stub() else {
@@ -188,6 +192,7 @@ impl WinAppMigratorApp {
             license: self.batch.license,
             sensitive_files: self.batch.sensitive_files,
             scan_runner: Arc::clone(&self.scan_runner),
+            extra_data: self.selected_additional_groups(),
             // Keep a network source alive until its last file has been read.
             _remote: self.remote.clone(),
         };
@@ -235,6 +240,7 @@ impl WinAppMigratorApp {
 }
 
 struct BatchJob {
+    extra_data: BTreeMap<String, Vec<winappmigrator_core::additional_data::DataFolderCandidate>>,
     apps: Vec<InstalledApp>,
     root: PathBuf,
     stub: InstallerStub,
@@ -290,6 +296,11 @@ fn run_batch(
             let (progress, messages) = mpsc::channel();
             let build = run_build(
                 BuildJob {
+                    extra_data: job
+                        .extra_data
+                        .get(&crate::additional_view::app_key(&app))
+                        .cloned()
+                        .unwrap_or_default(),
                     app,
                     report: Arc::new(report),
                     choices: FootprintChoices::default(),
@@ -494,6 +505,7 @@ mod tests {
             scan_runner: Arc::new(|_, _| {
                 Err(WinAppMigratorError::NothingToPackage("test failure".into()))
             }),
+            extra_data: BTreeMap::new(),
             _remote: None,
         }
     }

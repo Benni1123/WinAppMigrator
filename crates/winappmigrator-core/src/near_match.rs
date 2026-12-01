@@ -262,6 +262,18 @@ pub fn near_matches_of(app: &InstalledApp, system: &SystemContext) -> NearMatchL
 }
 
 impl NearMatchLook {
+    /// Additional data is still subject to the same folder/ownership/other-app boundaries.
+    pub(crate) fn may_offer_data_folder(
+        &mut self,
+        path: &Path,
+        scan: &AppBeingScanned<'_>,
+        system: &SystemContext,
+        is_cancelled: &dyn Fn() -> bool,
+    ) -> bool {
+        self.ask_what_other_apps_have(system, is_cancelled);
+        system.is_dir(path) && self.folder_refusal(path, scan, system).is_none()
+    }
+
     /// What is offered, in the order to show it, for saying what is. Without what a scan found
     /// anyway, and with what is ticked said to be.
     pub fn offered(&self) -> impl Iterator<Item = &NearMatch> {

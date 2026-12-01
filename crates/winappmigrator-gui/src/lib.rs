@@ -1,6 +1,7 @@
 //! The WinAppMigrator app. It lives in a library so its tests can run without the
 //! elevation the `winappmigrator` executable's manifest demands.
 
+mod additional_view;
 mod batch;
 mod footprint_view;
 mod network_view;
@@ -358,6 +359,7 @@ pub struct WinAppMigratorApp {
     log_file: Option<PathBuf>,
     scroll_details_to_top: bool,
     batch: batch::BatchState,
+    additional: additional_view::AdditionalState,
 }
 
 impl WinAppMigratorApp {
@@ -460,6 +462,7 @@ impl WinAppMigratorApp {
             log_file: None,
             scroll_details_to_top: false,
             batch: batch::BatchState::default(),
+            additional: additional_view::AdditionalState::default(),
         }
     }
 
@@ -468,6 +471,7 @@ impl WinAppMigratorApp {
     }
 
     fn start_inventory_load(&mut self) {
+        self.clear_additional_data();
         self.batch.selected.clear();
         self.inventory_state = InventoryState::Loading;
         self.selected_app_index = None;
@@ -774,7 +778,8 @@ impl WinAppMigratorApp {
 
     /// Whether everything is in place to build, now.
     pub(crate) fn can_build(&self) -> bool {
-        self.stub_available
+        !self.additional.searching()
+            && self.stub_available
             && self.output_dir_is_valid()
             && self.ready_scan().is_some()
             && self.also_is_current()
@@ -921,7 +926,7 @@ impl WinAppMigratorApp {
     /// by it and does not look again. What is read from here on is hashed as it is read, so a file
     /// that has changed since is still right, and one that has gone is said to have.
     pub(crate) fn start_migration(&mut self) {
-        if self.is_building() {
+        if self.is_building() || self.additional.searching() {
             return;
         }
         let Some(app) = self.selected_app().cloned() else {
@@ -965,6 +970,7 @@ impl WinAppMigratorApp {
             // `YAMAHA_DIAGNOSTIC_SYSTEM2_installer.exe`).
             base_name: safe_file_stem(&app.display_name),
             app_name: app.display_name.clone(),
+            extra_data: self.selected_additional_data(&app),
             app,
             report,
             choices: self.choices.clone(),
@@ -1017,6 +1023,7 @@ impl WinAppMigratorApp {
     }
 
     pub(crate) fn poll_workers(&mut self) {
+        self.poll_additional_data();
         self.poll_batch();
         self.poll_scan();
         self.poll_network();
@@ -1318,6 +1325,7 @@ fn scan_options_of(app: InstalledApp, key: &ScanKey) -> ScanOptions {
 
 /// Everything a build needs, moved onto its worker thread.
 struct BuildJob {
+    extra_data: Vec<winappmigrator_core::additional_data::DataFolderCandidate>,
     app: InstalledApp,
     report: Arc<ScanReport>,
     choices: FootprintChoices,
@@ -1389,7 +1397,7 @@ fn run_build(
         user_profile: job.user_profile,
     };
 
-    let package = match create_package_from_scan(&options, &job.report, &job.choices, monitor) {
+    let mut package = match create_package_from_scan(&options, &job.report, &job.choices, monitor) {
         Ok(package) => package,
         Err(WinAppMigratorError::Cancelled) => return MigrateMessage::Cancelled,
         Err(error) => {
@@ -1409,6 +1417,29 @@ fn run_build(
     // Read what was written, as whoever runs it will find it.
     match verify_installer(&installer, monitor) {
         Ok(verification) => {
+            if !job.extra_data.is_empty() {
+                match winappmigrator_core::additional_data::export_additional_data(
+                    &scan_options_for(&options), &job.extra_data,
+                    installer.parent().unwrap_or_else(|| Path::new(".")),
+                    options.include_sensitive_files, options.include_license_data, monitor,
+                ) {
+                    Ok(extra) => package.warnings.push(winappmigrator_core::Warning::new(
+                        "additional_data_saved", winappmigrator_core::WarningSeverity::Warning,
+                        format!("Zusatzdaten separat gesichert: {} Dateien; {} ausgelassen. ZIP in einen neuen Ordner entpacken und Zusatzdaten.json prüfen.", extra.files_copied, extra.skipped.len()),
+                        Some(extra.archive.display().to_string()),
+                    )),
+                    Err(WinAppMigratorError::Cancelled) => {
+                        let _ = std::fs::remove_file(&installer);
+                        if let Some(data_file) = package.data_file_path.as_deref() {
+                            let _ = std::fs::remove_file(data_file);
+                        }
+                        return MigrateMessage::Cancelled;
+                    }
+                    Err(error) => return MigrateMessage::Failed(format!(
+                        "Programm-Installer vorhanden, Zusatzdaten konnten nicht vollständig gesichert werden: {error}"
+                    )),
+                }
+            }
             let installer_bytes = [Some(installer.as_path()), package.data_file_path.as_deref()]
                 .into_iter()
                 .flatten()

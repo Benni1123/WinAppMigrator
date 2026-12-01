@@ -555,6 +555,7 @@ impl WinAppMigratorApp {
         if self.is_building() || self.selected_app_index == Some(index) {
             return;
         }
+        self.clear_additional_data();
         self.selected_app_index = Some(index);
         self.output_dir = self
             .chosen_output
@@ -706,6 +707,7 @@ impl WinAppMigratorApp {
                 &t!("app-option-sensitive-files-warning"),
             );
         }
+        self.draw_additional_data(ui, false);
     }
 
     /// Whose data goes in, shown only when more than one account has any, or when something about

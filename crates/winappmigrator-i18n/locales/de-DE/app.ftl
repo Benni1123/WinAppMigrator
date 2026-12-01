@@ -5,6 +5,15 @@
 
 ## The window and its header
 app-batch-open = Mehrfachauswahl / Batch
+app-additional-search = Zusätzliche Datenordner suchen
+app-additional-cancel = Ordnersuche abbrechen
+app-additional-running = Zusätzliche Datenordner werden gesucht
+app-additional-finished = Suche beendet. Treffer prüfen und gewünschte Ordner anhaken.
+app-additional-failed = Die Ordnersuche wurde unerwartet beendet.
+app-additional-none = Keine zusätzlichen Ordner gefunden.
+app-additional-hint = Nur Vorschläge, keine vollständige Laufwerkssuche. Bestätigte Ordner werden als SEPARATE ZIP neben dem jeweiligen Installer gesichert. In einen neuen Ordner entpacken und Zusatzdaten.json prüfen; diese Dateien werden nicht automatisch installiert. Daten können vertraulich sein. Programme vor dem Export schließen.
+app-additional-size = { $files } Dateien, ungefähr { $size }
+app-additional-partial = Größe nur als Untergrenze: Messlimit erreicht oder Einträge nicht lesbar.
 app-batch-pick = { $name } zum Export auswählen
 app-option-sensitive-files = Sensible Dateien einschließen (Cookies, Sitzungen, Schlüssel)
 app-option-sensitive-files-warning = Achtung: Dieser Export ist NICHT verschlüsselt und kann Passwörter, Tokens oder private Schlüssel enthalten. Wer ihn besitzt, kann möglicherweise auf Konten zugreifen. Sicher aufbewahren und niemals weitergeben! Dateien werden unverändert kopiert; Windows-Verschlüsselung kann die Nutzung auf einem anderen PC verhindern. Registry-Zugangsdaten bleiben ausgeschlossen. Für Sitzungsdateien aus AppData zusätzlich Benutzerdaten aktivieren.

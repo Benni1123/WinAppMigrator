@@ -1,5 +1,21 @@
 # Security
 
+## Local fork: additional-folder suggestions
+
+The explicit search reads only bounded text files in the selected app's discovered footprint,
+its captured registry/shortcut data and existing near matches. It does not execute configuration
+or connect to literal UNC/file-share paths. Suggestions are never selected by default, display
+only extracted paths and evidence labels (not whole values), and are bound to app/source/profile.
+The same near-match folder/other-app ownership rules apply, and confirmed paths must be offered
+by a fresh search at export time. Ordinary file/link/cross-account rules are checked around reads.
+
+Additional folders are **data-only ZIPs**, not new program roots or Windows integrations. The
+existing streaming packer hashes bytes as read, removes failed entries and supports cancellation;
+source-output overlap is refused. Per-file failures/exclusions are listed in `Zusatzdaten.json`.
+No restore helper writes these folders automatically. Extract into a fresh folder and inspect
+the original-path mapping before moving files. Backups and their path metadata can be sensitive;
+the ZIP is not encrypted. Credential and license file exclusions apply unless separately opted in.
+
 ## Local fork: explicit sensitive-file export
 
 The local batch edition adds `include_sensitive_files`, **false by default**, independently

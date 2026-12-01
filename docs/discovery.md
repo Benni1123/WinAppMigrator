@@ -1,5 +1,28 @@
 # Application Footprint Discovery
 
+## Local fork: additional data-folder search
+
+`additional_data::find_additional_data` is an explicit read-only search, separate from normal
+automatic capture. It scans the selected app with user/program data enabled for discovery, then
+reads at most 128 eligible text configuration files (256 KiB each / 4 MiB total), captured registry
+and shortcut hints, and existing near matches. It recognizes absolute drive paths, source-profile
+environment variables and percent-encoded local file URIs. Referenced files suggest their parent.
+It does not evaluate configuration code, read databases, crawl all drives or promise complete coverage.
+
+At most 64 candidate folders are offered. The near-match folder/other-app/MSI ownership rules,
+known-base exclusions, source-volume constraints, link checks and cross-account checks apply.
+Size measurement is capped at 10,000 entries per candidate and explicitly says when incomplete.
+All candidates start unselected; the UI binds them to app/source/profile and batch selection.
+
+Export reruns discovery: a selected path must still be offered. Approved supplemental data is
+packaged through the streaming packer as an independent ZIP, with a JSON mapping, file sizes/hashes
+and skipped paths. It is not treated as an executable/program root, and cannot widen services,
+COM registrations or other app integrations. Credential/license choices apply during enumeration
+and around reads. Cache/temp directories, links, depth-limited entries and read failures can be
+excluded. Output/source overlap is refused, cancellation removes incomplete output, and a new ZIP
+name is reserved rather than replacing an older backup. These ZIPs are not encrypted; extraction
+and placement on the target are deliberately manual into a new folder.
+
 ## Local fork sensitive-file exception
 
 `ScanOptions.include_sensitive_files` and `PackageOptions.include_sensitive_files` default to

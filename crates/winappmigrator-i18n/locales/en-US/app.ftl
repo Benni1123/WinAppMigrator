@@ -9,6 +9,15 @@
 app-name = WinAppMigrator
 app-tagline = Turn an installed app into a self-extracting installer
 app-batch-open = Multi-select / Batch
+app-additional-search = Find additional data folders
+app-additional-cancel = Cancel folder search
+app-additional-running = Looking for additional data folders
+app-additional-finished = Search finished. Review and tick only folders you want.
+app-additional-failed = Folder search stopped unexpectedly.
+app-additional-none = No additional folders found.
+app-additional-hint = Suggestions only, not a complete disk search. Confirmed folders are saved as a SEPARATE ZIP beside each installer. Extract into a new folder and review Zusatzdaten.json; these files are not installed automatically. Data may be confidential. Close the apps before export.
+app-additional-size = { $files } files, approximately { $size }
+app-additional-partial = Size is a lower bound; the measurement limit was reached or some entries were unreadable.
 app-batch-pick = Select { $name } for export
 app-option-sensitive-files = Include sensitive files (cookies, session files, keys)
 app-option-sensitive-files-warning = Warning: this export is NOT encrypted and may contain passwords, tokens or private keys. Anyone with the export may gain access to accounts. Store it securely and never share it. Files are copied unchanged; Windows encryption may prevent reuse on another PC. Registry secrets stay excluded. Enable User Data to include session files from AppData.

@@ -1,5 +1,6 @@
 mod account_settings;
 pub mod account_traces;
+pub mod additional_data;
 pub mod app_inventory;
 pub mod archive;
 pub mod authenticode;

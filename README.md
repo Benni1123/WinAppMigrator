@@ -6,6 +6,28 @@
 
 ### Local batch edition
 
+**Additional data-folder suggestions:** use **Find additional data folders** in the single-app
+panel, or after ticking apps in the batch list. The background search reads a bounded set of the
+selected app's text configuration files (JSON/INI/XML/TOML/YAML/VDF/etc.), captured registry values
+and shortcut paths/arguments, plus existing near-name matches. Literal Windows paths,
+`%USERPROFILE%`-style variables and percent-encoded local `file:///` paths are recognized.
+Referenced files suggest their parent folders. There is no full-disk crawl, database parsing,
+execution of settings files, or guarantee that every project/library is found.
+
+Suggestions show the path, evidence and approximate size; **all start unchecked**. Review
+each one. A source/app/profile/selection change discards the old choices. Before export the search
+and folder safety checks run again. Windows/shared/other-app/other-account folders and links are
+still refused. A missing or no-longer-offered confirmed folder causes an explicit export error.
+
+Confirmed folders become a **separate `*_Zusatzdaten.zip` beside each app's installer** (copy
+this too). The ZIP's `Zusatzdaten.json` records original folder mappings, successful file hashes,
+and skipped paths. It is not automatically installed by `Restore-All.ps1`: extract it into a **new
+folder**, review the mapping and deliberately copy data where wanted; do not blindly overwrite
+existing projects. Sensitive-file/license choices apply to these files as well. Caches, temporary
+folders, links, unreadable files and folders past the depth limit can be skipped and are recorded.
+These ZIPs are **not encrypted** and may hold confidential data even with sensitive capture off.
+Repeated exports reserve a new ZIP filename rather than overwrite an earlier supplemental backup.
+
 **Optional sensitive-file capture:** both the single-app screen and batch panel have an
 **Include sensitive files** checkbox, off by default. It includes discovered app-scoped cookies,
 session files, `.env` files and private-key files unchanged. Enable **User Data** as well for
