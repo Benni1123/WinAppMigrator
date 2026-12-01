@@ -8,6 +8,23 @@
 # writes product names in a script of its own.
 app-name = WinAppMigrator
 app-tagline = Turn an installed app into a self-extracting installer
+app-batch-open = Multi-select / Batch
+app-batch-title = Export multiple applications
+app-batch-description = Builds an installer per app and a shared PowerShell restoration starter.
+app-batch-warning = Complete migration is not guaranteed. Do not select hardware drivers.
+app-batch-profile-note = All selected apps use the same data options and their default user profile.
+app-batch-choices-note = Export individually when you need exclusions or optional near matches.
+app-batch-filter = Filter:
+app-batch-clear = Clear selection
+app-batch-select-filtered = Select all filtered
+app-batch-count = Selected apps: { $count }
+app-batch-output = Output folder:
+app-batch-browse = Browse…
+app-batch-user-data = Include user data and settings
+app-batch-license = Include license data (only where transferable and permitted)
+app-batch-confirm = I reviewed the selection and closed the apps. Exports may contain confidential data.
+app-batch-export = Export selection sequentially
+app-batch-cancel = Cancel queue
 app-theme-to-light = Switch to Light Theme
 app-theme-to-dark = Switch to Dark Theme
 app-reload-list = Reload the Application List

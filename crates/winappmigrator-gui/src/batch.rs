@@ -46,41 +46,50 @@ impl BatchState {
 }
 
 impl WinAppMigratorApp {
-    pub(crate) fn draw_batch_window(&mut self) {
+    pub(crate) fn draw_batch_window(&mut self, ctx: &egui::Context) {
         if !self.batch.open {
             return;
         }
         let mut open = true;
         let running = self.batch.running();
         let mut start = false;
-        egui::Window::new("Mehrere Programme exportieren")
+        egui::Window::new(t!("app-batch-title"))
             .open(&mut open)
             .default_width(720.0)
-            .show(&self.ctx.clone(), |ui| {
-                ui.label("Erstellt pro Programm einen Installer und einen gemeinsamen PowerShell-Starter.");
-                ui.label("Keine Garantie für vollständige Migration. Keine Hardwaretreiber auswählen.");
-                ui.label("Alle Auswahlen nutzen dieselben Datenoptionen und das Standard-Benutzerprofil.");
-                ui.label("Einzelausnahmen und zusätzliche Fundstellen bitte weiterhin einzeln exportieren.");
+            .show(ctx, |ui| {
+                ui.label(t!("app-batch-description"));
+                ui.label(t!("app-batch-warning"));
+                ui.label(t!("app-batch-profile-note"));
+                ui.label(t!("app-batch-choices-note"));
                 ui.add_enabled_ui(!self.is_building(), |ui| {
                     ui.horizontal(|ui| {
-                        ui.label("Filter:");
+                        ui.label(t!("app-batch-filter"));
                         ui.text_edit_singleline(&mut self.batch.search);
-                        if ui.button("Auswahl leeren").clicked() {
+                        if ui.button(t!("app-batch-clear")).clicked() {
                             self.batch.selected.clear();
                         }
                     });
                     let search = self.batch.search.to_lowercase();
-                    let visible: Vec<usize> = self.apps.iter().enumerate()
+                    let visible: Vec<usize> = self
+                        .apps
+                        .iter()
+                        .enumerate()
                         .filter(|(_, app)| app.display_name.to_lowercase().contains(&search))
-                        .map(|(index, _)| index).collect();
-                    if ui.button("Alle gefilterten markieren").clicked() {
+                        .map(|(index, _)| index)
+                        .collect();
+                    if ui.button(t!("app-batch-select-filtered")).clicked() {
                         self.batch.selected.extend(visible.iter().copied());
                     }
-                    egui::ScrollArea::vertical().id_salt("batch-apps").max_height(240.0)
+                    egui::ScrollArea::vertical()
+                        .id_salt("batch-apps")
+                        .max_height(240.0)
                         .show(ui, |ui| {
                             for index in visible {
                                 let mut checked = self.batch.selected.contains(&index);
-                                if ui.checkbox(&mut checked, &self.apps[index].display_name).changed() {
+                                if ui
+                                    .checkbox(&mut checked, &self.apps[index].display_name)
+                                    .changed()
+                                {
                                     if checked {
                                         self.batch.selected.insert(index);
                                     } else {
@@ -89,11 +98,11 @@ impl WinAppMigratorApp {
                                 }
                             }
                         });
-                    ui.label(format!("{} Programme ausgewählt", self.batch.selected.len()));
+                    ui.label(t!("app-batch-count", count = self.batch.selected.len()));
                     ui.horizontal(|ui| {
-                        ui.label("Zielordner:");
+                        ui.label(t!("app-batch-output"));
                         ui.text_edit_singleline(&mut self.batch.output);
-                        if ui.button("Wählen…").clicked() {
+                        if ui.button(t!("app-batch-browse")).clicked() {
                             let folder = rfd::FileDialog::new().pick_folder();
                             let _ = std::env::set_current_dir(system_root());
                             if let Some(folder) = folder {
@@ -101,23 +110,27 @@ impl WinAppMigratorApp {
                             }
                         }
                     });
-                    ui.checkbox(&mut self.batch.user_data, "Benutzerdaten und Einstellungen einschließen");
-                    ui.checkbox(&mut self.batch.license, "Lizenzdaten einschließen (nur soweit übertragbar und erlaubt)");
-                    ui.checkbox(&mut self.batch.confirmed,
-                        "Auswahl geprüft; Programme geschlossen. Export kann vertrauliche Daten enthalten.");
+                    ui.checkbox(&mut self.batch.user_data, t!("app-batch-user-data"));
+                    ui.checkbox(&mut self.batch.license, t!("app-batch-license"));
+                    ui.checkbox(&mut self.batch.confirmed, t!("app-batch-confirm"));
                     let can_start = !self.batch.selected.is_empty()
-                        && self.batch.confirmed && self.stub_available
+                        && self.batch.confirmed
+                        && self.stub_available
                         && Path::new(self.batch.output.trim()).is_absolute();
-                    start = ui.add_enabled(can_start, egui::Button::new("Auswahl nacheinander exportieren")).clicked();
+                    start = ui
+                        .add_enabled(can_start, egui::Button::new(t!("app-batch-export")))
+                        .clicked();
                 });
                 if running {
                     ui.spinner();
-                    if ui.button("Warteschlange abbrechen").clicked() {
+                    if ui.button(t!("app-batch-cancel")).clicked() {
                         self.batch.cancel();
                     }
                 }
                 ui.label(&self.batch.status);
-                egui::ScrollArea::vertical().id_salt("batch-results").max_height(180.0)
+                egui::ScrollArea::vertical()
+                    .id_salt("batch-results")
+                    .max_height(180.0)
                     .show(ui, |ui| {
                         for (name, result) in &self.batch.results {
                             ui.label(format!("{name}: {result}"));
@@ -408,7 +421,7 @@ Write-Host 'Durchlauf abgeschlossen. Ausgaben und Warnungen pruefen.'
 #[cfg(test)]
 mod tests {
     use super::*;
-    use egui_kittest::kittest::{NodeT, Queryable};
+    use egui_kittest::kittest::Queryable;
 
     #[test]
     fn checkbox_list_can_select_and_clear_all_without_exporting() {
@@ -416,13 +429,15 @@ mod tests {
             app.batch.open = true;
         });
         assert!(harness.state().batch.selected.is_empty());
-        harness.get_by_label("Alle gefilterten markieren").click();
+        harness
+            .get_by_label(&t!("app-batch-select-filtered"))
+            .click();
         harness.run_steps(3);
         assert_eq!(
             harness.state().batch.selected.len(),
             harness.state().apps.len()
         );
-        harness.get_by_label("Auswahl leeren").click();
+        harness.get_by_label(&t!("app-batch-clear")).click();
         harness.run_steps(3);
         assert!(harness.state().batch.selected.is_empty());
         assert!(!harness.state().batch.running());

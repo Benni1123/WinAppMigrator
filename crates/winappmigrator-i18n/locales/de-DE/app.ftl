@@ -4,6 +4,23 @@
 
 
 ## The window and its header
+app-batch-open = Mehrfachauswahl / Batch
+app-batch-title = Mehrere Programme exportieren
+app-batch-description = Erstellt pro Programm einen Installer und einen gemeinsamen PowerShell-Starter.
+app-batch-warning = Keine Garantie für vollständige Migration. Keine Hardwaretreiber auswählen.
+app-batch-profile-note = Alle Auswahlen nutzen dieselben Datenoptionen und das Standard-Benutzerprofil.
+app-batch-choices-note = Einzelausnahmen und zusätzliche Fundstellen bitte weiterhin einzeln exportieren.
+app-batch-filter = Filter:
+app-batch-clear = Auswahl leeren
+app-batch-select-filtered = Alle gefilterten markieren
+app-batch-count = Ausgewählte Programme: { $count }
+app-batch-output = Zielordner:
+app-batch-browse = Wählen…
+app-batch-user-data = Benutzerdaten und Einstellungen einschließen
+app-batch-license = Lizenzdaten einschließen (nur soweit übertragbar und erlaubt)
+app-batch-confirm = Auswahl geprüft; Programme geschlossen. Export kann vertrauliche Daten enthalten.
+app-batch-export = Auswahl nacheinander exportieren
+app-batch-cancel = Warteschlange abbrechen
 
 # The program's name, in the window's title bar and at the top of the window. Keep it as it is unless your language
 # writes product names in a script of its own.
