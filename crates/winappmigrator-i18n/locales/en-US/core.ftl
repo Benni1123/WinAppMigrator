@@ -1,5 +1,6 @@
 # Words the core writes for people: warnings, refusals, errors, and the installer's list of what it sets up.
 # Message names start with core-.
+core-warning-sensitive-files-included = Sensitive-file export was enabled. This package is NOT encrypted and may contain cookies, account tokens, passwords or private keys. Keep it private and secure. Files were copied unchanged; machine-bound encryption may prevent using them on another PC. Registry credentials remain excluded.
 
 ## Warnings a package records when it is built, which an installer shows later, maybe on another PC, in that PC's
 ## language.

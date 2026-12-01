@@ -6,6 +6,8 @@
 ## The window and its header
 app-batch-open = Mehrfachauswahl / Batch
 app-batch-pick = { $name } zum Export auswählen
+app-option-sensitive-files = Sensible Dateien einschließen (Cookies, Sitzungen, Schlüssel)
+app-option-sensitive-files-warning = Achtung: Dieser Export ist NICHT verschlüsselt und kann Passwörter, Tokens oder private Schlüssel enthalten. Wer ihn besitzt, kann möglicherweise auf Konten zugreifen. Sicher aufbewahren und niemals weitergeben! Dateien werden unverändert kopiert; Windows-Verschlüsselung kann die Nutzung auf einem anderen PC verhindern. Registry-Zugangsdaten bleiben ausgeschlossen. Für Sitzungsdateien aus AppData zusätzlich Benutzerdaten aktivieren.
 app-batch-title = Mehrere Programme exportieren
 app-batch-description = Erstellt pro Programm einen Installer und einen gemeinsamen PowerShell-Starter.
 app-batch-warning = Keine Garantie für vollständige Migration. Keine Hardwaretreiber auswählen.

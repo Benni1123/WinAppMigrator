@@ -1,5 +1,15 @@
 # Application Footprint Discovery
 
+## Local fork sensitive-file exception
+
+`ScanOptions.include_sensitive_files` and `PackageOptions.include_sensitive_files` default to
+false (including when deserializing older JSON). When explicitly enabled, app-scoped credential
+files remain in the discovered inventory and are packed unchanged. Packaging rechecks files
+with filtering restored when the option is off. User-data and license options, file classification
+and ownership rules still apply. The generic "never captured" descriptions below describe the
+default behavior; registry/command-line/environment secret exclusions remain unconditional.
+See SECURITY.md for plaintext-export risks and machine-bound encryption limitations.
+
 This document describes how WinAppMigrator reverse-engineers an installed
 application's footprint. The goal is to be **authoritative where Windows records
 the truth**, and heuristic where it does not. The heuristics match whole names only, so

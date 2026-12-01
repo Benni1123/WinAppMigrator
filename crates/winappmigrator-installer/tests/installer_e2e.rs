@@ -68,6 +68,7 @@ fn build_installer_then_reinstall_and_verify_on_clean_target() -> TestResult {
         include_user_data: false,
         include_program_data: false,
         include_license_data: false,
+        include_sensitive_files: false,
         bundle_prerequisites: false,
         source: winappmigrator_core::ScanSource::Live,
         user_profile: winappmigrator_core::ProfileChoice::Default,

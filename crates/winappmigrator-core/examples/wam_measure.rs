@@ -172,6 +172,7 @@ fn main() {
         include_user_data: false,
         include_program_data: false,
         include_license_data: false,
+        include_sensitive_files: false,
         bundle_prerequisites: false,
         source: ScanSource::Live,
         user_profile: ProfileChoice::Default,

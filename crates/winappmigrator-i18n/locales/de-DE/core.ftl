@@ -1,5 +1,6 @@
 # Words the core writes for people: warnings, refusals, errors, and the installer's list of what it sets up.
 # Message names start with core-.
+core-warning-sensitive-files-included = Der Export sensibler Dateien war aktiviert. Dieses Paket ist NICHT verschlüsselt und kann Cookies, Konto-Tokens, Passwörter oder private Schlüssel enthalten. Nicht weitergeben und sicher aufbewahren! Dateien wurden unverändert kopiert; gerätegebundene Verschlüsselung kann die Nutzung auf einem anderen PC verhindern. Registry-Zugangsdaten bleiben ausgeschlossen.
 
 
 ## Warnings a package records when it is built, which an installer shows later, maybe on another PC, in that PC's

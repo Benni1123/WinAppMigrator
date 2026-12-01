@@ -1,5 +1,22 @@
 # Security
 
+## Local fork: explicit sensitive-file export
+
+The local batch edition adds `include_sensitive_files`, **false by default**, independently
+of license and user-data capture. When explicitly selected, it copies app-scoped credential
+files (including cookies, session files, `.env` and private-key files) **verbatim**. The resulting
+package is **NOT encrypted** and must be kept private. Its name includes `_sensitive`, and the
+builder records a persistent warning which the installer can display. The UI warns before export.
+
+The exclusion rules described below still apply by default; their statements that credential
+**files** can never be included are superseded only by this opt-in exception.
+Registry, command-line and environment secret filtering remains unconditional. App ownership,
+cross-account boundaries, source link checks and destination checks remain enforced.
+No Windows protection, activation, DPAPI, browser app-bound encryption or login is bypassed.
+These raw files are not guaranteed to work on another PC. User data and licenses still require
+their own options. Turning the option off causes a fresh scan in the UI and packaging also
+rechecks files, excluding sensitive files even if a caller reuses an earlier permissive scan.
+
 ## Reporting a vulnerability
 
 Please report privately through

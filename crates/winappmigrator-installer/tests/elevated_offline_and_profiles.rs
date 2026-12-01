@@ -1589,6 +1589,7 @@ fn package_options(
         include_user_data: true,
         include_program_data: true,
         include_license_data: false,
+        include_sensitive_files: false,
         bundle_prerequisites: false,
         source,
         user_profile,

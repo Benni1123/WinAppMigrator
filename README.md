@@ -6,6 +6,17 @@
 
 ### Local batch edition
 
+**Optional sensitive-file capture:** both the single-app screen and batch panel have an
+**Include sensitive files** checkbox, off by default. It includes discovered app-scoped cookies,
+session files, `.env` files and private-key files unchanged. Enable **User Data** as well for
+files in AppData; licensing data still has its own option. The export is **not encrypted**:
+keep it private and securely stored, never upload it or send it to anyone. Opted-in installer
+names contain `_sensitive`, and the package carries a persistent warning. Copying is not
+decryption: DPAPI/app-bound secrets may remain unusable on the other PC and logins may expire.
+Registry credentials, command-line credentials and credentials in environment variables remain
+filtered. Ownership checks, other-account isolation and system-folder protections are unchanged.
+This option neither finds every secret nor guarantees every app/session can be migrated.
+
 Tick the checkboxes directly in the main application's left-hand list. The existing search,
 scope filters and sort columns still apply; **Select all filtered** only adds currently visible
 matches, while **Clear selection** clears every tick. Clicking the app name still opens its
@@ -230,7 +241,7 @@ in the one Windows is in until you choose. An installer goes by the same, where 
 | **User Data** | Your choice | What an account keeps for the app in the registry, such as settings, recent files, and saved sessions, and AppData, ProgramData, Public Documents, Documents, and Saved Games. Online-only OneDrive files are listed, not copied |
 | **License data** | Your choice | License files and stores, and license values in the account's part of the registry. A license value in machine-wide settings or under the publisher's own key, and a store tied to the hardware, such as CodeMeter or Sentinel, are only named, never copied. With this off none of it is captured, and only their names are noted. Reports whether each is likely tied to the machine. [Never bypasses activation](https://github.com/RandyNorthrup/WinAppMigrator/blob/main/SECURITY.md#licensing-data) |
 | **Near matches** | Only if you tick them | Folders with a close name, and parts of the app no list shows, up to 200 of them. [What is never offered](https://github.com/RandyNorthrup/WinAppMigrator/blob/main/docs/discovery.md#near-matches) |
-| **Credentials** | Never | Values and files that look like passwords, tokens, or private keys are left out and named before you build, and cannot be ticked. [This cannot catch everything](#security-and-signing) |
+| **Credentials** | Excluded by default | Local fork: sensitive **files** may be included with the explicit, default-off option described above. Registry, command-line and environment credentials remain excluded. [This cannot catch everything](#security-and-signing) |
 
 ## What It Has Been Tried On
 

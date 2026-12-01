@@ -96,6 +96,7 @@ pub fn scan_options_for(options: &PackageOptions) -> ScanOptions {
         include_user_data: options.include_user_data,
         include_program_data: options.include_program_data,
         include_license_data: options.include_license_data,
+        include_sensitive_files: options.include_sensitive_files,
         source: options.source.clone(),
         user_profile: options.user_profile.clone(),
         near_matches: Vec::new(),
@@ -354,6 +355,15 @@ fn build_package(
     let report = &what_it_says;
     let reports_dir = options.output_dir.join(REPORTS_DIR);
     let mut warnings = report.warnings.clone();
+    if options.include_sensitive_files {
+        warnings.push(Warning::localized(
+            "sensitive_files_included",
+            "core-warning-sensitive-files-included",
+            WarningSeverity::Warning,
+            Vec::new(),
+            None,
+        ));
+    }
 
     let stub = if options.create_self_extracting_archive {
         Some(
@@ -393,6 +403,7 @@ fn build_package(
         &report.license_artifacts,
         &reader,
         &mut warnings,
+        options.include_sensitive_files,
     );
     // Make runtime prerequisites installable on the target: download and embed
     // the redistributables when requested, recording a winget/URL fallback when a
@@ -943,7 +954,7 @@ fn files_to_pack(
                 _ => read_small_file(&file.path),
             }
         });
-        if is_a_secret_by_now {
+        if is_a_secret_by_now && !options.include_sensitive_files {
             let name = file.original_path.display().to_string();
             warnings.push(Warning::localized(
                 "secret_left_out",
@@ -1149,6 +1160,9 @@ fn installer_output_path(options: &PackageOptions) -> PathBuf {
     if options.include_license_data {
         name.push_str("_license");
     }
+    if options.include_sensitive_files {
+        name.push_str("_sensitive");
+    }
     name.push_str("_installer.exe");
     let directory = options
         .installer_dir
@@ -1333,12 +1347,19 @@ fn package_license_artifacts(
     artifacts: &[LicenseArtifact],
     reader: &SourceReader,
     warnings: &mut Vec<Warning>,
+    include_sensitive_files: bool,
 ) -> Vec<LicenseArtifact> {
     let mut packaged = Vec::with_capacity(artifacts.len());
     for artifact in artifacts {
         let mut artifact = artifact.clone();
         if artifact.should_copy
-            && package_one_license_artifact(output_dir, &mut artifact, reader, warnings)
+            && package_one_license_artifact(
+                output_dir,
+                &mut artifact,
+                reader,
+                warnings,
+                include_sensitive_files,
+            )
         {
             packaged.push(artifact);
             continue;
@@ -1369,6 +1390,7 @@ fn package_one_license_artifact(
     artifact: &mut LicenseArtifact,
     reader: &SourceReader,
     warnings: &mut Vec<Warning>,
+    include_sensitive_files: bool,
 ) -> bool {
     let Some(logical) = artifact.path.clone() else {
         return false;
@@ -1382,7 +1404,9 @@ fn package_one_license_artifact(
     };
     if crate::source_fs::is_file(&source) {
         // A license goes by its option, and what looks like a credential goes nowhere, by now as well.
-        if crate::secret_rules::is_secret_file(&source, || read_small_file(&source)) {
+        if !include_sensitive_files
+            && crate::secret_rules::is_secret_file(&source, || read_small_file(&source))
+        {
             warnings.push(Warning::localized(
                 "license_store_file_left_out",
                 "core-warning-build-license-file-credential",
@@ -1408,7 +1432,13 @@ fn package_one_license_artifact(
     if !crate::source_fs::is_dir(&source) {
         return false;
     }
-    artifact.store_files = copy_license_store(&source, &destination, reader, warnings);
+    artifact.store_files = copy_license_store(
+        &source,
+        &destination,
+        reader,
+        warnings,
+        include_sensitive_files,
+    );
     if artifact.store_files.is_empty() {
         return false;
     }
@@ -1424,6 +1454,7 @@ fn copy_license_store(
     destination: &Path,
     reader: &SourceReader,
     warnings: &mut Vec<Warning>,
+    include_sensitive_files: bool,
 ) -> Vec<LicenseStoreFile> {
     let mut copied = Vec::new();
     // Nothing is followed, not even at the top: it was a folder when it was scanned, and any account
@@ -1457,7 +1488,9 @@ fn copy_license_store(
             continue;
         }
         // A store is copied whole, and what looks like a credential goes no more than anywhere else.
-        if crate::secret_rules::is_secret_file(&entry.path, || read_small_file(&entry.path)) {
+        if !include_sensitive_files
+            && crate::secret_rules::is_secret_file(&entry.path, || read_small_file(&entry.path))
+        {
             warnings.push(Warning::localized(
                 "license_store_file_left_out",
                 "core-warning-build-license-store-credential",
@@ -2233,8 +2266,13 @@ mod tests {
             volume: None,
             other_accounts: OtherAccountsFolders::default(),
         };
-        let mut copied =
-            copy_license_store(&store, &root.path().join("stage"), &reader, &mut warnings);
+        let mut copied = copy_license_store(
+            &store,
+            &root.path().join("stage"),
+            &reader,
+            &mut warnings,
+            false,
+        );
         copied.sort_by(|left, right| left.relative_path.cmp(&right.relative_path));
 
         assert_eq!(copied.len(), 2);
@@ -3247,6 +3285,85 @@ mod tests {
     }
 
     #[test]
+    fn sensitive_files_only_enter_the_package_after_explicit_opt_in() -> Result<()> {
+        let root = tempfile::tempdir().map_err(|error| WinAppMigratorError::io("temp", error))?;
+        let exe = app_in(root.path())?;
+        let folder = exe
+            .parent()
+            .ok_or_else(|| WinAppMigratorError::Archive("no folder".into()))?;
+        let secret = folder.join("session.pem");
+        let bytes = b"-----BEGIN PRIVATE KEY-----\nFAKE-TEST-KEY-NOT-A-REAL-SECRET\n";
+        fs::write(&secret, bytes).map_err(|error| WinAppMigratorError::io(&secret, error))?;
+        let stub = plain_stub(root.path())?;
+        let mut options = installer_options(root.path(), &exe, &stub);
+        assert!(!options.include_sensitive_files);
+        let normal_scan = scan_of(&options)?;
+        assert!(
+            !normal_scan
+                .file_inventory
+                .iter()
+                .any(|file| file.original_path == secret && file.should_copy)
+        );
+
+        options.include_sensitive_files = true;
+        let scan = scan_of(&options)?;
+        assert!(
+            scan.file_inventory
+                .iter()
+                .any(|file| file.original_path == secret && file.should_copy)
+        );
+        let result = create_package_from_scan(
+            &options,
+            &scan,
+            &FootprintChoices::default(),
+            &BuildMonitor::default(),
+        )?;
+        assert!(
+            result
+                .warnings
+                .iter()
+                .any(|warning| warning.code == "sensitive_files_included")
+        );
+        let installer = result
+            .self_extracting_archive_path
+            .ok_or_else(|| WinAppMigratorError::Archive("no installer".into()))?;
+        assert!(installer.to_string_lossy().contains("_sensitive_installer"));
+        let package = EmbeddedPackage::open(&installer)?
+            .ok_or_else(|| WinAppMigratorError::Archive("no package".into()))?;
+        let digests = package.digests(&|| false)?;
+        assert!(digests.get(Path::new(r"files\session.pem")).is_some());
+
+        // A caller cannot silently carry the opt-in over by reusing an earlier, more permissive scan.
+        options.include_sensitive_files = false;
+        let reader = SourceReader::new(&scan);
+        let (_, _, left_out) = files_to_pack(&options, &scan, &reader, &mut Vec::new())?;
+        assert!(
+            left_out
+                .iter()
+                .any(|item| item.name.ends_with("session.pem"))
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn older_options_deserialize_with_sensitive_export_disabled() -> Result<()> {
+        let options = PackageOptions::for_executable("fixture.exe", "out");
+        let mut json = serde_json::to_value(&options)?;
+        if let Some(fields) = json.as_object_mut() {
+            fields.remove("include_sensitive_files");
+        }
+        let decoded: PackageOptions = serde_json::from_value(json)?;
+        assert!(!decoded.include_sensitive_files);
+        let mut json = serde_json::to_value(scan_options_for(&options))?;
+        if let Some(fields) = json.as_object_mut() {
+            fields.remove("include_sensitive_files");
+        }
+        let decoded: ScanOptions = serde_json::from_value(json)?;
+        assert!(!decoded.include_sensitive_files);
+        Ok(())
+    }
+
+    #[test]
     fn a_key_put_in_a_file_since_the_scan_stays_out() -> Result<()> {
         let root = tempfile::tempdir().map_err(|error| WinAppMigratorError::io("temp", error))?;
         let exe = app_in(root.path())?;
@@ -3339,14 +3456,16 @@ mod tests {
             &out,
             &mut artifact(),
             &reader,
-            &mut warnings
+            &mut warnings,
+            false
         ));
         write("-----BEGIN PRIVATE KEY-----\nCANARY\n")?;
         assert!(!package_one_license_artifact(
             &out.join("again"),
             &mut artifact(),
             &reader,
-            &mut warnings
+            &mut warnings,
+            false
         ));
         assert!(
             warnings
@@ -3354,6 +3473,13 @@ mod tests {
                 .any(|warning| warning.code == "license_store_file_left_out"),
             "{warnings:?}"
         );
+        assert!(package_one_license_artifact(
+            &out.join("explicit-opt-in"),
+            &mut artifact(),
+            &reader,
+            &mut warnings,
+            true
+        ));
         Ok(())
     }
 

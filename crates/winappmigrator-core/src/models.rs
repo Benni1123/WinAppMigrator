@@ -121,6 +121,10 @@ pub struct ScanOptions {
     /// so it is opt-in.
     #[serde(default)]
     pub include_license_data: bool,
+    /// Copy app-scoped credential/session files verbatim. Never decrypts them.
+    /// Opt-in independently of user data and license capture.
+    #[serde(default)]
+    pub include_sensitive_files: bool,
     /// Where to read the application from: the live OS (default) or a connected
     /// offline volume (a disk from another PC).
     #[serde(default)]
@@ -152,6 +156,7 @@ impl ScanOptions {
             include_user_data: true,
             include_program_data: true,
             include_license_data: false,
+            include_sensitive_files: false,
             source: ScanSource::Live,
             user_profile: ProfileChoice::Default,
             near_matches: Vec::new(),
@@ -561,6 +566,10 @@ pub struct PackageOptions {
     pub include_program_data: bool,
     #[serde(default)]
     pub include_license_data: bool,
+    /// Include raw sensitive files within the app's discovered footprint.
+    /// Off by default; the package is not encrypted. Registry secret filtering stays enabled.
+    #[serde(default)]
+    pub include_sensitive_files: bool,
     /// Download detected runtime prerequisites (VC++ redistributable, etc.) and
     /// embed them in the package so the installer can install them offline on the
     /// target. Requires network access at package time; failures degrade to a
@@ -591,6 +600,7 @@ impl PackageOptions {
             include_user_data: true,
             include_program_data: true,
             include_license_data: false,
+            include_sensitive_files: false,
             bundle_prerequisites: false,
             source: ScanSource::Live,
             user_profile: ProfileChoice::Default,

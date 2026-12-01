@@ -145,6 +145,7 @@ pub(crate) struct ScanKey {
     source: ScanSource,
     include_user_data: bool,
     include_license_data: bool,
+    include_sensitive_files: bool,
     user_profile: ProfileChoice,
     near_matches: Vec<String>,
 }
@@ -296,6 +297,7 @@ pub struct WinAppMigratorApp {
     keeps_settings: bool,
     backup_user_data: bool,
     backup_license: bool,
+    backup_sensitive_files: bool,
     /// Where apps are read from: the live OS, or a connected offline drive.
     scan_source: ScanSource,
     /// A problem selecting the offline drive (not a Windows volume, etc.).
@@ -414,6 +416,7 @@ impl WinAppMigratorApp {
             keeps_settings: false,
             backup_user_data: false,
             backup_license: false,
+            backup_sensitive_files: false,
             scan_source: ScanSource::Live,
             source_error: None,
             disk_image: None,
@@ -552,6 +555,7 @@ impl WinAppMigratorApp {
             source: self.scan_source.clone(),
             include_user_data: self.backup_user_data,
             include_license_data: self.backup_license,
+            include_sensitive_files: self.backup_sensitive_files,
             user_profile: self.profile_choice(),
             near_matches: self
                 .near_picks
@@ -968,6 +972,7 @@ impl WinAppMigratorApp {
             stub,
             include_user_data: self.backup_user_data,
             include_license_data: self.backup_license,
+            include_sensitive_files: self.backup_sensitive_files,
             source: self.scan_source.clone(),
             user_profile: self.profile_choice(),
         };
@@ -1302,6 +1307,7 @@ fn scan_options_of(app: InstalledApp, key: &ScanKey) -> ScanOptions {
         include_user_data: key.include_user_data,
         include_program_data: key.include_user_data,
         include_license_data: key.include_license_data,
+        include_sensitive_files: key.include_sensitive_files,
         bundle_prerequisites: true,
         source: key.source.clone(),
         user_profile: key.user_profile.clone(),
@@ -1321,6 +1327,7 @@ struct BuildJob {
     stub: InstallerStub,
     include_user_data: bool,
     include_license_data: bool,
+    include_sensitive_files: bool,
     source: ScanSource,
     user_profile: ProfileChoice,
 }
@@ -1373,6 +1380,7 @@ fn run_build(
         // per-user data under the one "user data" choice.
         include_program_data: job.include_user_data,
         include_license_data: job.include_license_data,
+        include_sensitive_files: job.include_sensitive_files,
         // Download and embed runtime prerequisites so the one installer installs
         // everything on the target, even offline.
         bundle_prerequisites: true,

@@ -749,7 +749,9 @@ pub fn scan_app(options: &ScanOptions, monitor: &ScanMonitor) -> Result<ScanRepo
     let account_traces = AccountTraces::of_scan(&system);
     let mut left_out = LeftOut::default();
     // First, so that nothing else counts one as a license, or anything else that would be copied.
-    take_secret_files(&mut file_inventory, &system, &mut left_out);
+    if !options.include_sensitive_files {
+        take_secret_files(&mut file_inventory, &system, &mut left_out);
+    }
     let left_inno_logs_out = take_inno_setup_logs(&mut file_inventory);
     monitor.checkpoint()?;
     let (mut license_artifacts, mut license_registry_entries, license_warnings) =

@@ -8,6 +8,7 @@ pub(crate) struct BatchState {
     output: String,
     user_data: bool,
     license: bool,
+    sensitive_files: bool,
     confirmed: bool,
     receiver: Option<Receiver<BatchMessage>>,
     scan_monitor: Option<ScanMonitor>,
@@ -77,6 +78,18 @@ impl WinAppMigratorApp {
                     });
                     ui.checkbox(&mut self.batch.user_data, t!("app-batch-user-data"));
                     ui.checkbox(&mut self.batch.license, t!("app-batch-license"));
+                    ui.checkbox(
+                        &mut self.batch.sensitive_files,
+                        t!("app-option-sensitive-files"),
+                    );
+                    if self.batch.sensitive_files {
+                        widgets::notice(
+                            ui,
+                            &self.theme,
+                            theme::Role::Warning,
+                            &t!("app-option-sensitive-files-warning"),
+                        );
+                    }
                     ui.checkbox(&mut self.batch.confirmed, t!("app-batch-confirm"));
                     let can_start = !self.batch.selected.is_empty()
                         && self.batch.confirmed
@@ -173,6 +186,7 @@ impl WinAppMigratorApp {
             source: self.scan_source.clone(),
             user_data: self.batch.user_data,
             license: self.batch.license,
+            sensitive_files: self.batch.sensitive_files,
             scan_runner: Arc::clone(&self.scan_runner),
             // Keep a network source alive until its last file has been read.
             _remote: self.remote.clone(),
@@ -227,6 +241,7 @@ struct BatchJob {
     source: ScanSource,
     user_data: bool,
     license: bool,
+    sensitive_files: bool,
     scan_runner: ScanRunner,
     _remote: Option<Arc<winappmigrator_core::remote::RemotePc>>,
 }
@@ -262,6 +277,7 @@ fn run_batch(
             source: job.source.clone(),
             include_user_data: job.user_data,
             include_license_data: job.license,
+            include_sensitive_files: job.sensitive_files,
             user_profile: ProfileChoice::Default,
             near_matches: Vec::new(),
         };
@@ -283,6 +299,7 @@ fn run_batch(
                     stub: job.stub.clone(),
                     include_user_data: job.user_data,
                     include_license_data: job.license,
+                    include_sensitive_files: job.sensitive_files,
                     source: job.source.clone(),
                     user_profile: ProfileChoice::Default,
                 },
@@ -473,6 +490,7 @@ mod tests {
             source: ScanSource::Live,
             user_data: false,
             license: false,
+            sensitive_files: false,
             scan_runner: Arc::new(|_, _| {
                 Err(WinAppMigratorError::NothingToPackage("test failure".into()))
             }),
@@ -502,6 +520,45 @@ mod tests {
         assert!(!script.contains("First"));
         assert!(!script.contains("Second"));
         Ok(())
+    }
+
+    #[test]
+    fn sensitive_export_is_off_by_default_and_forwarded_to_every_batch_scan()
+    -> Result<(), Box<dyn std::error::Error>> {
+        assert!(!BatchState::default().sensitive_files);
+        let temp = tempfile::tempdir()?;
+        let mut job = test_job(temp.path().to_path_buf());
+        job.sensitive_files = true;
+        let calls = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let counted = Arc::clone(&calls);
+        job.scan_runner = Arc::new(move |options, _| {
+            assert!(options.include_sensitive_files);
+            counted.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            Err(WinAppMigratorError::NothingToPackage("test".into()))
+        });
+        let (sender, _receiver) = mpsc::channel();
+        run_batch(
+            job,
+            &ScanMonitor::new(|_| {}),
+            &BuildMonitor::new(|_| {}),
+            &sender,
+        )?;
+        assert_eq!(calls.load(std::sync::atomic::Ordering::SeqCst), 2);
+        Ok(())
+    }
+
+    #[test]
+    fn changing_sensitive_export_invalidates_the_single_app_scan() {
+        let harness = crate::ui_tests::harness_with(ThemeMode::Dark, |app| {
+            crate::ui_tests::select_first_looked_at(app);
+            let before = app.wanted_scan_key();
+            assert!(!app.backup_sensitive_files);
+            app.backup_sensitive_files = true;
+            let after = app.wanted_scan_key();
+            assert_ne!(before, after);
+            assert!(after.is_some_and(|key| key.include_sensitive_files));
+        });
+        assert!(harness.state().backup_sensitive_files);
     }
 
     #[test]

@@ -640,6 +640,9 @@ impl WinAppMigratorApp {
                                 draw_app_facts(ui, theme, &app, short);
                                 ui.add_space(if short { SPACE_SM } else { SPACE_MD });
                                 self.draw_footprint(ui, theme);
+                                if short {
+                                    self.draw_sensitive_option(ui, theme);
+                                }
                             });
                         });
                 });
@@ -677,7 +680,32 @@ impl WinAppMigratorApp {
         if self.backup_user_data {
             widgets::hint(ui, theme, &user_data_text);
         }
+        if !is_short(ui.ctx()) {
+            self.draw_sensitive_option(ui, theme);
+        }
         self.draw_profile_choice(ui, theme, enabled);
+    }
+
+    /// Keep the main file list visible on short screens; the advanced option remains reachable
+    /// at the end of the same scroll pane there.
+    fn draw_sensitive_option(&mut self, ui: &mut egui::Ui, theme: &Theme) {
+        let enabled = !self.is_building();
+        widgets::inline_choice(
+            ui,
+            theme,
+            &mut self.backup_sensitive_files,
+            &t!("app-option-sensitive-files"),
+            &t!("app-option-sensitive-files-warning"),
+            enabled,
+        );
+        if self.backup_sensitive_files {
+            widgets::notice(
+                ui,
+                theme,
+                Role::Warning,
+                &t!("app-option-sensitive-files-warning"),
+            );
+        }
     }
 
     /// Whose data goes in, shown only when more than one account has any, or when something about

@@ -4,6 +4,11 @@ All notable project changes are tracked here.
 
 ## Unreleased — local batch edition
 
+- Added default-off **Include sensitive files** to both single-app and batch exports.
+  App-scoped files are copied verbatim without decryption; user-data/license choices and
+  registry secret filtering remain separate. Opted-in exports carry `_sensitive` in their
+  filenames and a persistent unencrypted-export warning.
+
 - Moved the checkboxes into the main app list and batch options/progress into the right-hand
   panel. Removed the separate batch window. Search, filters and sorting share the same list.
 

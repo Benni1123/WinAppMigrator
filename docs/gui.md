@@ -8,6 +8,10 @@ selection. Select-filtered and clear-selection actions sit above the table; choo
 shows export options, progress and results in the right-hand panel, without a separate window.
 No app is preselected. User-data and license capture
 are opt-in; all apps use their default source profile, default footprint choices, and no near matches.
+Sensitive-file capture is a separate default-off checkbox in both modes. Enabling it displays
+a warning about unencrypted credential-bearing exports; user data and licensing remain separate
+choices. The sensitive-file choice is part of `ScanKey`, so toggling it invalidates a single-app
+scan, and batch jobs forward the captured option to every scan and build.
 The user must acknowledge reviewing the selection and closing applications before exporting.
 
 One worker scans, builds and verifies the selected apps sequentially without restoring anything.

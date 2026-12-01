@@ -106,6 +106,7 @@ fn main() {
                 include_user_data: false,
                 include_program_data: false,
                 include_license_data: false,
+                include_sensitive_files: false,
                 source: ScanSource::Live,
                 user_profile: Default::default(),
                 near_matches: Vec::new(),
