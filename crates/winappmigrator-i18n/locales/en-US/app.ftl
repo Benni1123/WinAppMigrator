@@ -9,6 +9,7 @@
 app-name = WinAppMigrator
 app-tagline = Turn an installed app into a self-extracting installer
 app-batch-open = Multi-select / Batch
+app-batch-pick = Select { $name } for export
 app-batch-title = Export multiple applications
 app-batch-description = Builds an installer per app and a shared PowerShell restoration starter.
 app-batch-warning = Complete migration is not guaranteed. Do not select hardware drivers.

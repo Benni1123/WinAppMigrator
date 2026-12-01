@@ -4,6 +4,9 @@ All notable project changes are tracked here.
 
 ## Unreleased — local batch edition
 
+- Moved the checkboxes into the main app list and batch options/progress into the right-hand
+  panel. Removed the separate batch window. Search, filters and sorting share the same list.
+
 - Added **Mehrfachauswahl / Batch**: searchable checkbox selection, sequential exports,
   shared opt-in data/license options, cancellation, and per-application results.
 - Every run uses a fresh batch folder and numbered app subfolders. Failed packages are excluded

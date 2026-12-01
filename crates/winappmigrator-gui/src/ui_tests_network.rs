@@ -154,7 +154,11 @@ fn once_paired_the_old_pcs_drive_is_the_source_and_says_so() {
         );
         assert!(harness.query_by_label("Disconnect").is_some());
         preview(&mut harness, &format!("network-paired-{name}"));
-        assert!(harness.query_by_label_contains("Contoso Notes").is_some());
+        assert!(
+            harness
+                .query_by_label("Contoso Notes, Contoso Ltd., version 11.4.2")
+                .is_some()
+        );
     }
     winappmigrator_core::remote::disconnect(&remote);
     let _ = std::fs::remove_dir_all(&folder);

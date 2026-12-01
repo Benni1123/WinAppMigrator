@@ -502,7 +502,9 @@ fn a_person_who_picks_an_app_and_clicks_create_gets_an_installer()
         window.stub_for_tests = Some(winappmigrator_core::InstallerStub::File(stub_file));
     });
     harness.run_steps(2);
-    harness.get_by_label_contains("WAM Real Build").click();
+    harness
+        .get_by_label("WAM Real Build, WAM Test, version 1.0.0")
+        .click();
     harness.run_steps(2);
     assert_eq!(harness.state().selected_app_index, Some(0));
     // Where it would go by itself is that person's own folders. This much is typed.
@@ -594,7 +596,7 @@ fn search_narrows_the_list() {
     });
     assert!(
         harness
-            .query_by_label_contains("Tailspin Toolbar")
+            .query_by_label("Tailspin Toolbar, Tailspin Toys, version 9.11.0")
             .is_some()
     );
     assert!(harness.query_by_label_contains("Contoso Notes").is_none());

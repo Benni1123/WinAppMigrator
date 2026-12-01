@@ -2,8 +2,11 @@
 
 ## Local batch edition
 
-The header's **Mehrfachauswahl / Batch** button opens a searchable checkbox list with
-select-filtered and clear-selection actions. No app is preselected. User-data and license capture
+The main app list has a checkbox at the reading start of every row, separate from the
+row's single-app detail selection. The existing search/filter/sort controls also work for batch
+selection. Select-filtered and clear-selection actions sit above the table; choosing a checkbox
+shows export options, progress and results in the right-hand panel, without a separate window.
+No app is preselected. User-data and license capture
 are opt-in; all apps use their default source profile, default footprint choices, and no near matches.
 The user must acknowledge reviewing the selection and closing applications before exporting.
 

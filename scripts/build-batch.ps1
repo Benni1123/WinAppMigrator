@@ -1,4 +1,8 @@
 # Local batch edition for Windows 10/11 x64. Does not install or migrate any apps.
+param(
+    [ValidatePattern('^[A-Za-z0-9._-]+\.exe$')]
+    [string]$OutputName = 'WinAppMigrator-Batch.exe'
+)
 $ErrorActionPreference = 'Stop'
 Push-Location (Split-Path $PSScriptRoot -Parent)
 $oldClient = $env:WINAPPMIGRATOR_CLIENT
@@ -11,7 +15,7 @@ try {
     $env:WINAPPMIGRATOR_CLIENT = Join-Path $PWD 'target\release\winappmigrator-client.exe'
     cargo build --locked --release -p winappmigrator-gui
     if ($LASTEXITCODE -ne 0) { throw 'GUI build failed.' }
-    $destination = Join-Path $PWD 'dist\WinAppMigrator-Batch.exe'
+    $destination = Join-Path (Join-Path $PWD 'dist') $OutputName
     New-Item -ItemType Directory -Force (Split-Path $destination) | Out-Null
     Copy-Item 'target\release\winappmigrator.exe' $destination
     Get-FileHash -Algorithm SHA256 $destination

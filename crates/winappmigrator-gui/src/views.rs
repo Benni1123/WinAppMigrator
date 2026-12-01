@@ -115,7 +115,6 @@ impl WinAppMigratorApp {
             .show(ui, |ui| {
                 widgets::page(ui, |ui| self.draw_applications(ui, &theme))
             });
-        self.draw_batch_window(ui.ctx());
     }
 
     fn draw_header(&mut self, ui: &mut egui::Ui, theme: &Theme) {
@@ -154,15 +153,6 @@ impl WinAppMigratorApp {
                 }
                 let can_reload =
                     !matches!(self.inventory_state, InventoryState::Loading) && !self.is_building();
-                if ui
-                    .add_enabled(
-                        can_reload || self.batch.running(),
-                        egui::Button::new(t!("app-batch-open")),
-                    )
-                    .clicked()
-                {
-                    self.batch.open = true;
-                }
                 if widgets::icon_button(
                     ui,
                     theme,
@@ -256,6 +246,7 @@ impl WinAppMigratorApp {
 
         let visible = self.visible_apps();
         self.handle_row_keys(ui, search_id, &visible);
+        self.draw_batch_selection_tools(ui, &visible);
 
         egui::Frame::new()
             .fill(theme.card)
@@ -291,10 +282,18 @@ impl WinAppMigratorApp {
                     for row in range {
                         let app_index = visible[row];
                         let selected = self.selected_app_index == Some(app_index);
-                        let clicked =
-                            app_row(ui, theme, &self.apps[app_index], selected, !building)
-                                .clicked();
-                        if clicked {
+                        let mut checked = self.batch.selected.contains(&app_index);
+                        let (response, changed) = app_row(
+                            ui,
+                            theme,
+                            &self.apps[app_index],
+                            selected,
+                            !building,
+                            &mut checked,
+                        );
+                        if changed {
+                            self.set_batch_checked(app_index, checked);
+                        } else if response.clicked() {
                             self.select_app(app_index);
                         }
                     }
@@ -572,6 +571,10 @@ impl WinAppMigratorApp {
     // ----- Right: the selected application ----------------------------------
 
     fn draw_details(&mut self, ui: &mut egui::Ui, theme: &Theme) {
+        if !self.batch.selected.is_empty() || self.batch.running() {
+            self.draw_batch_details(ui);
+            return;
+        }
         let selected = self
             .selected_app_index
             .and_then(|index| self.apps.get(index).cloned());
@@ -1206,7 +1209,8 @@ fn app_row(
     app: &InstalledApp,
     selected: bool,
     enabled: bool,
-) -> egui::Response {
+    checked: &mut bool,
+) -> (egui::Response, bool) {
     let sense = if enabled {
         Sense::click()
     } else {
@@ -1283,19 +1287,38 @@ fn app_row(
             egui::StrokeKind::Inside,
         );
     }
-    if names_fit {
+    let checkbox_rect = widgets::Mirror::of(rect).rect(egui::Rect::from_center_size(
+        egui::pos2(rect.left() + 18.0, rect.center().y),
+        egui::vec2(34.0, 34.0),
+    ));
+    let checkbox = ui
+        .add_enabled_ui(enabled, |ui| {
+            ui.put(checkbox_rect, egui::Checkbox::without_text(checked))
+        })
+        .inner;
+    checkbox.widget_info(|| {
+        WidgetInfo::selected(
+            A11yRole::CheckBox,
+            enabled,
+            *checked,
+            t!("app-batch-pick", name = app.display_name.as_str()),
+        )
+    });
+    let changed = checkbox.changed();
+    let response = if names_fit {
         response
     } else {
         widgets::tooltip(response, format!("{}\n{publisher}", app.display_name))
-    }
+    };
+    (response, changed)
 }
 
 /// The cell rectangles of a table row, with a gutter between columns, the first where reading starts.
 pub(crate) fn column_rects(rect: egui::Rect) -> [egui::Rect; 5] {
     let mirror = widgets::Mirror::of(rect);
-    let usable = rect.width() - COLUMN_GUTTER;
+    let usable = rect.width() - COLUMN_GUTTER - 36.0;
     let names = (usable - VERSION_COLUMN - SCOPE_COLUMN - ARCH_COLUMN).max(0.0);
-    let mut left = rect.left() + COLUMN_GUTTER;
+    let mut left = rect.left() + COLUMN_GUTTER + 36.0;
     [
         names * NAME_SHARE,
         names * (1.0 - NAME_SHARE),

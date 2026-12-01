@@ -5,6 +5,7 @@
 
 ## The window and its header
 app-batch-open = Mehrfachauswahl / Batch
+app-batch-pick = { $name } zum Export auswählen
 app-batch-title = Mehrere Programme exportieren
 app-batch-description = Erstellt pro Programm einen Installer und einen gemeinsamen PowerShell-Starter.
 app-batch-warning = Keine Garantie für vollständige Migration. Keine Hardwaretreiber auswählen.

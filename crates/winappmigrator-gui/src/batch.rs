@@ -4,9 +4,7 @@ use super::*;
 
 #[derive(Default)]
 pub(crate) struct BatchState {
-    pub open: bool,
     pub selected: BTreeSet<usize>,
-    search: String,
     output: String,
     user_data: bool,
     license: bool,
@@ -46,64 +44,29 @@ impl BatchState {
 }
 
 impl WinAppMigratorApp {
-    pub(crate) fn draw_batch_window(&mut self, ctx: &egui::Context) {
-        if !self.batch.open {
-            return;
-        }
-        let mut open = true;
+    pub(crate) fn draw_batch_details(&mut self, ui: &mut egui::Ui) {
         let running = self.batch.running();
         let mut start = false;
-        egui::Window::new(t!("app-batch-title"))
-            .open(&mut open)
-            .default_width(720.0)
-            .show(ctx, |ui| {
+        egui::ScrollArea::vertical()
+            .id_salt("batch-details")
+            .auto_shrink([false, false])
+            .show(ui, |ui| {
+                ui.heading(t!("app-batch-title"));
+                ui.label(t!("app-batch-count", count = self.batch.selected.len()));
+                ui.add_space(12.0);
                 ui.label(t!("app-batch-description"));
                 ui.label(t!("app-batch-warning"));
                 ui.label(t!("app-batch-profile-note"));
                 ui.label(t!("app-batch-choices-note"));
+                ui.add_space(12.0);
                 ui.add_enabled_ui(!self.is_building(), |ui| {
+                    let label = ui.label(t!("app-batch-output"));
+                    ui.add(
+                        egui::TextEdit::singleline(&mut self.batch.output)
+                            .desired_width(ui.available_width()),
+                    )
+                    .labelled_by(label.id);
                     ui.horizontal(|ui| {
-                        let label = ui.label(t!("app-batch-filter"));
-                        ui.text_edit_singleline(&mut self.batch.search)
-                            .labelled_by(label.id);
-                        if ui.button(t!("app-batch-clear")).clicked() {
-                            self.batch.selected.clear();
-                        }
-                    });
-                    let search = self.batch.search.to_lowercase();
-                    let visible: Vec<usize> = self
-                        .apps
-                        .iter()
-                        .enumerate()
-                        .filter(|(_, app)| app.display_name.to_lowercase().contains(&search))
-                        .map(|(index, _)| index)
-                        .collect();
-                    if ui.button(t!("app-batch-select-filtered")).clicked() {
-                        self.batch.selected.extend(visible.iter().copied());
-                    }
-                    egui::ScrollArea::vertical()
-                        .id_salt("batch-apps")
-                        .max_height(240.0)
-                        .show(ui, |ui| {
-                            for index in visible {
-                                let mut checked = self.batch.selected.contains(&index);
-                                if ui
-                                    .checkbox(&mut checked, &self.apps[index].display_name)
-                                    .changed()
-                                {
-                                    if checked {
-                                        self.batch.selected.insert(index);
-                                    } else {
-                                        self.batch.selected.remove(&index);
-                                    }
-                                }
-                            }
-                        });
-                    ui.label(t!("app-batch-count", count = self.batch.selected.len()));
-                    ui.horizontal(|ui| {
-                        let label = ui.label(t!("app-batch-output"));
-                        ui.text_edit_singleline(&mut self.batch.output)
-                            .labelled_by(label.id);
                         if ui.button(t!("app-batch-browse")).clicked() {
                             let folder = rfd::FileDialog::new().pick_folder();
                             let _ = std::env::set_current_dir(system_root());
@@ -130,19 +93,46 @@ impl WinAppMigratorApp {
                     }
                 }
                 ui.label(&self.batch.status);
-                egui::ScrollArea::vertical()
-                    .id_salt("batch-results")
-                    .max_height(180.0)
-                    .show(ui, |ui| {
-                        for (name, result) in &self.batch.results {
-                            ui.label(format!("{name}: {result}"));
-                        }
-                    });
+                for (name, result) in &self.batch.results {
+                    ui.label(format!("{name}: {result}"));
+                }
             });
-        self.batch.open = open;
         if start {
             self.start_batch();
         }
+    }
+
+    pub(crate) fn set_batch_checked(&mut self, index: usize, checked: bool) {
+        if self.is_building() {
+            return;
+        }
+        if checked {
+            self.batch.selected.insert(index);
+            if self.batch.output.is_empty() {
+                self.batch.output = default_output_for("Batch-Exporte");
+            }
+        } else {
+            self.batch.selected.remove(&index);
+        }
+        self.batch.confirmed = false;
+    }
+
+    pub(crate) fn draw_batch_selection_tools(&mut self, ui: &mut egui::Ui, visible: &[usize]) {
+        ui.horizontal_wrapped(|ui| {
+            ui.add_enabled_ui(!self.is_building(), |ui| {
+                if ui.button(t!("app-batch-select-filtered")).clicked() {
+                    for index in visible {
+                        self.set_batch_checked(*index, true);
+                    }
+                }
+                if ui.button(t!("app-batch-clear")).clicked() {
+                    self.batch.selected.clear();
+                    self.batch.confirmed = false;
+                }
+            });
+            ui.label(t!("app-batch-count", count = self.batch.selected.len()));
+        });
+        ui.add_space(8.0);
     }
 
     fn start_batch(&mut self) {
@@ -426,10 +416,27 @@ mod tests {
     use egui_kittest::kittest::Queryable;
 
     #[test]
+    fn main_list_checkbox_selects_for_export_without_selecting_the_detail_row() {
+        let mut harness = crate::ui_tests::harness_with(ThemeMode::Dark, |_| {});
+        let name = harness.state().apps[0].display_name.clone();
+        harness
+            .get_by_label(&t!("app-batch-pick", name = name.as_str()))
+            .click();
+        harness.run_steps(3);
+        assert!(harness.state().batch.selected.contains(&0));
+        assert_eq!(harness.state().selected_app_index, None);
+        assert!(harness.query_by_label(&t!("app-batch-title")).is_some());
+        crate::ui_tests::preview(&mut harness, "batch-main-list-selected");
+        harness
+            .get_by_label(&t!("app-batch-pick", name = name.as_str()))
+            .click();
+        harness.run_steps(3);
+        assert!(harness.state().batch.selected.is_empty());
+    }
+
+    #[test]
     fn checkbox_list_can_select_and_clear_all_without_exporting() {
-        let mut harness = crate::ui_tests::harness_with(ThemeMode::Dark, |app| {
-            app.batch.open = true;
-        });
+        let mut harness = crate::ui_tests::harness_with(ThemeMode::Dark, |_| {});
         assert!(harness.state().batch.selected.is_empty());
         harness
             .get_by_label(&t!("app-batch-select-filtered"))

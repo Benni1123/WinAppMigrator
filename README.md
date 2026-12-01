@@ -6,7 +6,13 @@
 
 ### Local batch edition
 
-The **Mehrfachauswahl / Batch** button opens a searchable checkbox list. Review your selection
+Tick the checkboxes directly in the main application's left-hand list. The existing search,
+scope filters and sort columns still apply; **Select all filtered** only adds currently visible
+matches, while **Clear selection** clears every tick. Clicking the app name still opens its
+single-app details when no batch is selected. Once any boxes are ticked, the right-hand panel
+shows the batch export options and progress. There is no separate batch window.
+
+Review your selection
 (do not transfer hardware drivers), choose an output folder and explicitly opt into user data
 and/or license data if wanted. Close the selected applications before exporting. All selected
 apps use the default profile and default footprint choices, not the single-app screen's exclusions
