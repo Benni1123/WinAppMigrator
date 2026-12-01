@@ -694,10 +694,10 @@ impl WinAppMigratorApp {
         if self.backup_user_data {
             widgets::hint(ui, theme, &user_data_text);
         }
+        self.draw_profile_choice(ui, theme, enabled);
         if !is_short(ui.ctx()) {
             self.draw_sensitive_option(ui, theme);
         }
-        self.draw_profile_choice(ui, theme, enabled);
     }
 
     /// Keep the main file list visible on short screens; the advanced option remains reachable

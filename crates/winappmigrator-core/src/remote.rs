@@ -590,9 +590,9 @@ mod tests {
             system_drive: 'C',
         };
         let logical = Path::new(r"D:\Projects\Example\data.txt");
-        let readable = volume
-            .to_volume(logical)
-            .expect("secondary drive advertised");
+        let Some(readable) = volume.to_volume(logical) else {
+            panic!("secondary drive advertised");
+        };
         assert_eq!(volume.to_logical(&readable).as_deref(), Some(logical));
         assert!(
             readable

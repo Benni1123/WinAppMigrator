@@ -140,7 +140,10 @@ mod tests {
     #[test]
     fn older_client_about_defaults_to_windows_drive_only() {
         let json = r#"{"client_version":"0.7.4","computer_name":"OLD-PC","windows_name":"Windows 11","architecture":"AMD64","snapshot_taken":"now"}"#;
-        let about: About = serde_json::from_str(json).expect("older client identity");
+        let parsed: std::result::Result<About, _> = serde_json::from_str(json);
+        let Ok(about) = parsed else {
+            panic!("older client identity must deserialize");
+        };
         assert!(about.drives.is_empty());
         assert!(about.unavailable_drives.is_empty());
     }

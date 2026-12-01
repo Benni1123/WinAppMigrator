@@ -446,8 +446,13 @@ impl Snapshot {
             primary.remove();
             return Err(io::Error::other("Local drives could not be enumerated."));
         }
-        for extra in text_of(&output).lines().map(str::trim) {
+        let listed = text_of(&output);
+        let mut seen = std::collections::BTreeSet::new();
+        for extra in listed.lines().map(str::trim) {
             if extra.eq_ignore_ascii_case(&drive) || !is_drive_letter(extra) {
+                continue;
+            }
+            if !seen.insert(extra.to_ascii_uppercase()) || seen.len() > 25 {
                 continue;
             }
             match Self::take_drive(state, extra) {
