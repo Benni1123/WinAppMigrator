@@ -2,6 +2,15 @@
 
 All notable project changes are tracked here.
 
+## Unreleased — local batch edition
+
+- Added **Mehrfachauswahl / Batch**: searchable checkbox selection, sequential exports,
+  shared opt-in data/license options, cancellation, and per-application results.
+- Every run uses a fresh batch folder and numbered app subfolders. Failed packages are excluded
+  from the generated restoration starter. Completed packages survive cancellation.
+- Added `Restore-All.ps1`: previews by default; installs sequentially only after the user types
+  `INSTALLIEREN`. It never uses `--force`. Existing migration limitations still apply.
+
 ## 0.7.4 — 2026-11-30
 
 A security release. The link between the app and WinAppMigrator Client on the old PC is hardened, and a library the app

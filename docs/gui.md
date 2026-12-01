@@ -1,5 +1,21 @@
 # GUI Architecture
 
+## Local batch edition
+
+The header's **Mehrfachauswahl / Batch** button opens a searchable checkbox list with
+select-filtered and clear-selection actions. No app is preselected. User-data and license capture
+are opt-in; all apps use their default source profile, default footprint choices, and no near matches.
+The user must acknowledge reviewing the selection and closing applications before exporting.
+
+One worker scans, builds and verifies the selected apps sequentially without restoring anything.
+Source changes, inventory reloads and single-app builds are disabled while a batch is running.
+Cancellation stops both scan and build monitors and preserves earlier exports.
+App failures are listed and do not prevent attempting subsequent apps.
+
+Each run reserves a fresh output folder, with numbered per-app directories. Only hash-valid
+packages enter the generated `Restore-All.ps1`. The starter defaults to preview and requires typing
+`INSTALLIEREN` to apply changes. See README for restoration instructions and limitations.
+
 The native GUI (`winappmigrator-gui`) is an `eframe`/`egui` 0.37 desktop app.
 It is the **app**: it runs on the source machine, lists installed applications,
 and backs a chosen one up into a single self-extracting installer. It is a

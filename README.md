@@ -4,6 +4,31 @@
 
 <h1 align="center">WinAppMigrator</h1>
 
+### Local batch edition
+
+The **Mehrfachauswahl / Batch** button opens a searchable checkbox list. Review your selection
+(do not transfer hardware drivers), choose an output folder and explicitly opt into user data
+and/or license data if wanted. Close the selected applications before exporting. All selected
+apps use the default profile and default footprint choices, not the single-app screen's exclusions
+or optional near matches. Use individual exports where those need review.
+
+Exports run sequentially through the existing scanner, builder and hash verifier. A failure is
+reported and the next app is attempted. Cancel stops the current operation and the remaining queue;
+completed exports remain available. Each run creates a fresh `Batch-xxxxx` folder with numbered app
+subfolders, `Ergebnisse.txt` and `Restore-All.ps1`.
+
+Copy the **entire batch folder** to the target PC and back up the target before restoring.
+Run `Restore-All.ps1` in an administrator PowerShell. Press Enter for a preview of every package;
+type `INSTALLIEREN` only if you intend to install all successful exports. The script does not use
+`--force`, and existing installations/data may therefore block restoration rather than be overwritten.
+If user data was selected at export, restoration includes `--restore-user-data`. Install into the
+intended Windows account. Some applications still need reactivation, re-login or a vendor reinstall.
+The batch feature changes convenience, not migration compatibility.
+
+This is a local modification, not an official upstream release; a locally built executable is unsigned.
+Build it with `powershell -File scripts/build-batch.ps1`. This local build embeds the native
+Windows 10/11 x64 client (not the upstream Windows 7 client) and writes `dist/WinAppMigrator-Batch.exe`.
+
 <p align="center">
   <strong>Turn an installed Windows app into one installer you can run on another PC.</strong><br>
   Even when the app is on an old Windows 7 PC across your network, on a drive pulled out of a dying machine, or on an

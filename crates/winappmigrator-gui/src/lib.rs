@@ -1,6 +1,7 @@
 //! The WinAppMigrator app. It lives in a library so its tests can run without the
 //! elevation the `winappmigrator` executable's manifest demands.
 
+mod batch;
 mod footprint_view;
 mod network_view;
 mod views;
@@ -354,6 +355,7 @@ pub struct WinAppMigratorApp {
     /// Where this run is logging, to say when a build fails.
     log_file: Option<PathBuf>,
     scroll_details_to_top: bool,
+    batch: batch::BatchState,
 }
 
 impl WinAppMigratorApp {
@@ -454,14 +456,16 @@ impl WinAppMigratorApp {
             last_error: None,
             log_file: None,
             scroll_details_to_top: false,
+            batch: batch::BatchState::default(),
         }
     }
 
     pub(crate) fn is_building(&self) -> bool {
-        matches!(self.migrate_state, OperationState::Running)
+        matches!(self.migrate_state, OperationState::Running) || self.batch.running()
     }
 
     fn start_inventory_load(&mut self) {
+        self.batch.selected.clear();
         self.inventory_state = InventoryState::Loading;
         self.selected_app_index = None;
         self.profile_survey = None;
@@ -993,18 +997,22 @@ impl WinAppMigratorApp {
     }
 
     fn cancel_migration(&self) {
+        self.batch.cancel();
         if let Some(monitor) = self.monitor.as_ref() {
             monitor.cancel();
         }
     }
 
     pub(crate) fn is_cancelling(&self) -> bool {
-        self.monitor
-            .as_ref()
-            .is_some_and(BuildMonitor::is_cancelled)
+        self.batch.is_cancelling()
+            || self
+                .monitor
+                .as_ref()
+                .is_some_and(BuildMonitor::is_cancelled)
     }
 
     pub(crate) fn poll_workers(&mut self) {
+        self.poll_batch();
         self.poll_scan();
         self.poll_network();
         while let Ok(message) = self.also_messages.try_recv() {

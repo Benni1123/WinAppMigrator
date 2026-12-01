@@ -115,6 +115,7 @@ impl WinAppMigratorApp {
             .show(ui, |ui| {
                 widgets::page(ui, |ui| self.draw_applications(ui, &theme))
             });
+        self.draw_batch_window();
     }
 
     fn draw_header(&mut self, ui: &mut egui::Ui, theme: &Theme) {
@@ -153,6 +154,15 @@ impl WinAppMigratorApp {
                 }
                 let can_reload =
                     !matches!(self.inventory_state, InventoryState::Loading) && !self.is_building();
+                if ui
+                    .add_enabled(
+                        can_reload || self.batch.running(),
+                        egui::Button::new("Mehrfachauswahl / Batch"),
+                    )
+                    .clicked()
+                {
+                    self.batch.open = true;
+                }
                 if widgets::icon_button(
                     ui,
                     theme,
