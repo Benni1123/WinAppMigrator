@@ -177,6 +177,28 @@ impl VolumeMap {
     /// out of a volume mounted on a folder, and so could `.. ` once Windows drops the space. A
     /// path already on the drive stays where it is.
     pub fn to_volume(&self, recorded: &Path) -> Option<PathBuf> {
+        // A mounted physical volume's own drive letter wins over paths recorded on the source PC.
+        // On a paired remote root this also accepts already-mapped virtual paths, but only those
+        // that are backed by an advertised snapshot.
+        if let Some(tail) = strip_prefix_ignore_case(recorded, &self.volume_root) {
+            if crate::remote::remote_of(&self.volume_root).is_some()
+                && crate::remote::is_extra_volume_path(&tail)
+                && crate::remote::extra_logical_path(&self.volume_root, &tail).is_none()
+            {
+                return None;
+            }
+            let mut mapped = self.volume_root.clone();
+            for part in tail.components() {
+                let Component::Normal(name) = part else {
+                    return None;
+                };
+                if !is_ordinary_name(name) {
+                    return None;
+                }
+                mapped.push(name);
+            }
+            return Some(mapped);
+        }
         if let Some((drive, tail)) = source_drive_path(recorded) {
             if !drive.eq_ignore_ascii_case(&self.system_drive) {
                 let mut mapped = crate::remote::drive_root(&self.volume_root, drive)?;
@@ -197,8 +219,7 @@ impl VolumeMap {
                 return None;
             }
         }
-        let tail = strip_prefix_ignore_case(recorded, &self.volume_root)
-            .or_else(|| self.below_system_drive(recorded))?;
+        let tail = self.below_system_drive(recorded)?;
         let mut on_volume = self.volume_root.clone();
         for component in tail.components() {
             let Component::Normal(name) = component else {

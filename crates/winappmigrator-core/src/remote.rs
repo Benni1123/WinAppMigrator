@@ -577,6 +577,14 @@ mod tests {
             )),
         });
         let root = remote.root();
+        assert!(
+            remote_of(&root).is_some(),
+            "paired root must resolve: {root:?}"
+        );
+        assert!(
+            drive_root(&root, 'D').is_some(),
+            "advertised drive must be available"
+        );
         let volume = VolumeMap {
             volume_root: root.clone(),
             system_drive: 'C',
@@ -640,7 +648,8 @@ mod tests {
                     return;
                 };
                 let answered = match request {
-                    Request::About => Some((Response::About(about()), Vec::new())),
+                    Request::About => answer(Request::About)
+                        .or_else(|| Some((Response::About(about()), Vec::new()))),
                     other => answer(other),
                 };
                 let Some(message) =

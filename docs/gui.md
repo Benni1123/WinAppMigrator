@@ -10,6 +10,12 @@ the existing sequential build worker, which produces supplemental data-only ZIPs
 the app installer. The app result reports the separate archive and skipped-file count.
 The ZIP is not automatically restored; its manifest explains path mapping/manual recovery.
 
+For batch export, **Include all found additional folders automatically** triggers discovery
+for the selected apps and ticks each eligible suggestion. Changing the batch selection clears
+old suggestions and reruns the search while the option remains on. Export stays disabled while
+the search is active. The option never bypasses the exclusion/scope rules and is not a full-disk
+backup. If a secondary network drive's snapshot failed, the source panel shows an explicit warning.
+
 The main app list has a checkbox at the reading start of every row, separate from the
 row's single-app detail selection. The existing search/filter/sort controls also work for batch
 selection. Select-filtered and clear-selection actions sit above the table; choosing a checkbox

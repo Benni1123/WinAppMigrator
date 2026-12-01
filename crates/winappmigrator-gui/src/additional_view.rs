@@ -332,19 +332,38 @@ mod tests {
                 let selected = &app.apps[index];
                 let candidate = DataFolderCandidate {
                     path: PathBuf::from(format!(r"D:\Project{index}")),
-                    evidence: vec!["test".into()], file_count: 1, total_bytes: 10, measured_all: true,
+                    evidence: vec!["test".into()],
+                    file_count: 1,
+                    total_bytes: 10,
+                    measured_all: true,
                 };
                 let _ = sender.send(DataMessage::Group(DataGroup {
-                    key: app_key(selected), name: selected.display_name.clone(), error: None,
+                    key: app_key(selected),
+                    name: selected.display_name.clone(),
+                    error: None,
                     candidates: vec![(candidate, false)],
                 }));
             }
             let _ = sender.send(DataMessage::Finished);
             app.poll_additional_data();
-            assert_eq!(app.selected_additional_groups().values().map(Vec::len).sum::<usize>(), 2);
+            assert_eq!(
+                app.selected_additional_groups()
+                    .values()
+                    .map(Vec::len)
+                    .sum::<usize>(),
+                2
+            );
             app.additional.take_all = false; // Do not start a real scan of the fixture during the UI harness.
         });
-        assert_eq!(harness.state().selected_additional_groups().values().map(Vec::len).sum::<usize>(), 2);
+        assert_eq!(
+            harness
+                .state()
+                .selected_additional_groups()
+                .values()
+                .map(Vec::len)
+                .sum::<usize>(),
+            2
+        );
         harness.state_mut().set_batch_checked(0, false);
         assert!(harness.state().selected_additional_groups().is_empty());
     }
