@@ -63,8 +63,9 @@ impl WinAppMigratorApp {
                 ui.label(t!("app-batch-choices-note"));
                 ui.add_enabled_ui(!self.is_building(), |ui| {
                     ui.horizontal(|ui| {
-                        ui.label(t!("app-batch-filter"));
-                        ui.text_edit_singleline(&mut self.batch.search);
+                        let label = ui.label(t!("app-batch-filter"));
+                        ui.text_edit_singleline(&mut self.batch.search)
+                            .labelled_by(label.id);
                         if ui.button(t!("app-batch-clear")).clicked() {
                             self.batch.selected.clear();
                         }
@@ -100,8 +101,9 @@ impl WinAppMigratorApp {
                         });
                     ui.label(t!("app-batch-count", count = self.batch.selected.len()));
                     ui.horizontal(|ui| {
-                        ui.label(t!("app-batch-output"));
-                        ui.text_edit_singleline(&mut self.batch.output);
+                        let label = ui.label(t!("app-batch-output"));
+                        ui.text_edit_singleline(&mut self.batch.output)
+                            .labelled_by(label.id);
                         if ui.button(t!("app-batch-browse")).clicked() {
                             let folder = rfd::FileDialog::new().pick_folder();
                             let _ = std::env::set_current_dir(system_root());
