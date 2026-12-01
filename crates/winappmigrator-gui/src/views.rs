@@ -422,6 +422,19 @@ impl WinAppMigratorApp {
         if let Some(error) = self.source_error.clone() {
             ui.add_space(SPACE_SM);
             widgets::notice(ui, theme, Role::Danger, &error);
+        } else if let Some(remote) = &self.remote
+            && !remote.about().unavailable_drives.is_empty()
+        {
+            ui.add_space(SPACE_SM);
+            widgets::notice(
+                ui,
+                theme,
+                Role::Warning,
+                &t!(
+                    "app-source-drives-unavailable",
+                    drives = remote.about().unavailable_drives.join(", ")
+                ),
+            );
         } else if let Some(identity) = self
             .source_windows
             .as_ref()

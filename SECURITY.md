@@ -2,6 +2,18 @@
 
 ## Local fork: additional-folder suggestions
 
+An optional **include all found additional folders** selection automatically ticks the eligible
+suggestions for each selected app, including newly discovered ones after batch selection changes.
+The heuristic and source/ownership checks remain the same. The resulting ZIPs may contain private
+data and are not encrypted; "all found" is not equivalent to a complete disk backup.
+
+Over the network the updated client creates independent VSS snapshots of local lettered drives.
+Each snapshot ID is recorded for cleanup, including after a crash. Only advertised secondary
+snapshots can be read under a reserved virtual namespace in the existing authenticated encrypted
+connection. No live-drive fallback, shares or arbitrary remote paths are allowed. The client
+continues refusing SAM/SECURITY hives and symbolic links. A failed secondary snapshot is reported
+and excluded, not mistaken for an empty drive. Existing unmodified clients cannot supply it.
+
 The explicit search reads only bounded text files in the selected app's discovered footprint,
 its captured registry/shortcut data and existing near matches. It does not execute configuration
 or connect to literal UNC/file-share paths. Suggestions are never selected by default, display

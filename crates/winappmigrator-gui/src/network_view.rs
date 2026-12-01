@@ -541,10 +541,11 @@ mod tests {
              Network PC..., pick this PC, and type the code.\r\n\
              4. When the new PC is done, press Enter in the client's window, or close it.\r\n\
              \r\n\
-             It only reads. While it runs it keeps a snapshot of the Windows drive and lets\r\n\
-             its own two ports through Windows Firewall from your local network, and it\r\n\
-             removes both when it stops. What crosses the network is encrypted, and only a\r\n\
-             PC that has the code can read anything.\r\n"
+             It only reads. It takes snapshots of the Windows drive and other available\r\n\
+             local drives; unavailable drives are shown and NOT backed up. It temporarily\r\n\
+             opens its own two ports to the local network and removes its snapshots and\r\n\
+             firewall rules when it stops. Network traffic is encrypted; pairing needs\r\n\
+             the code.\r\n"
         );
     }
 

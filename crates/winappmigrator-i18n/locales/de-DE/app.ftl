@@ -6,6 +6,8 @@
 ## The window and its header
 app-batch-open = Mehrfachauswahl / Batch
 app-additional-search = Zusätzliche Datenordner suchen
+app-additional-take-all = Alle gefundenen Zusatzordner automatisch übernehmen
+app-source-drives-unavailable = WARNUNG: Für diese Laufwerke wurde kein Snapshot erstellt; sie werden über Netzwerk NICHT gesichert: { $drives }. Daten separat kopieren oder das Snapshot-Problem beheben und den Client erneut verbinden.
 app-additional-cancel = Ordnersuche abbrechen
 app-additional-running = Zusätzliche Datenordner werden gesucht
 app-additional-finished = Suche beendet. Treffer prüfen und gewünschte Ordner anhaken.
@@ -418,8 +420,9 @@ app-client-note =
     4. Wenn der neue PC fertig ist, drücken Sie im Fenster des Clients die
        Eingabetaste, oder schließen Sie das Fenster.
     
-    Der Client liest nur. Während er läuft, behält er eine Momentaufnahme des
-    Windows-Laufwerks und lässt seine beiden eigenen Ports in der
+    Der Client liest nur. Er erstellt Momentaufnahmen des Windows-Laufwerks
+    und weiterer verfügbarer lokaler Laufwerke. Nicht verfügbare Laufwerke
+    werden angezeigt und NICHT gesichert. Er lässt seine beiden Ports in der
     Windows-Firewall für Ihr lokales Netzwerk zu. Beides entfernt er, wenn er
     beendet wird. Was über das Netzwerk übertragen wird, ist verschlüsselt, und
     nur ein PC, der den Code hat, kann etwas lesen.

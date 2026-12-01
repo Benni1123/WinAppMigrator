@@ -2,6 +2,16 @@
 
 ## Local fork: additional data-folder search
 
+With **Include all found additional folders automatically**, each bounded/safe candidate is
+selected after a search of each chosen app and revalidated before the ZIP export. This does not
+expand the search beyond the heuristics or remove safety limits.
+
+For network sources, the client can advertise independent read-only VSS snapshots of additional
+local lettered drives. `VolumeMap` maps recorded `D:\...` paths into a reserved virtual subtree
+of the paired remote root only when the remote advertises `D:`; the client routes that subtree
+to the `D:` snapshot only. Paths on unadvertised letters and network shares cannot be resolved.
+An older paired client advertises no extra drives and remains Windows-volume-only.
+
 `additional_data::find_additional_data` is an explicit read-only search, separate from normal
 automatic capture. It scans the selected app with user/program data enabled for discovery, then
 reads at most 128 eligible text configuration files (256 KiB each / 4 MiB total), captured registry

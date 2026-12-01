@@ -106,6 +106,8 @@ fn serve_a_folder(root: PathBuf) -> Option<SocketAddr> {
             windows_name: "Windows 7 Professional Service Pack 1".to_owned(),
             architecture: "AMD64".to_owned(),
             snapshot_taken: String::new(),
+            drives: Vec::new(),
+            unavailable_drives: Vec::new(),
         };
         if let Ok(mut channel) = winappmigrator_link::channel::pair_as_client(stream, CODE) {
             let _ = winappmigrator_client::serve::serve(&mut channel, &root, &about);

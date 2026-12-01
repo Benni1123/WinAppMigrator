@@ -4,6 +4,7 @@ use winappmigrator_core::additional_data::{DataFolderCandidate, find_additional_
 
 #[derive(Default)]
 pub(crate) struct AdditionalState {
+    take_all: bool,
     groups: Vec<DataGroup>,
     receiver: Option<Receiver<DataMessage>>,
     monitor: Option<ScanMonitor>,
@@ -27,6 +28,13 @@ enum DataMessage {
 impl AdditionalState {
     pub(crate) fn searching(&self) -> bool {
         self.receiver.is_some()
+    }
+
+    pub(crate) fn take_all(&self) -> bool {
+        self.take_all
+    }
+    pub(crate) fn set_take_all(&mut self, take_all: bool) {
+        self.take_all = take_all;
     }
 }
 
@@ -95,6 +103,20 @@ impl WinAppMigratorApp {
         let running = self.additional.searching();
         let enabled = !self.is_building();
         ui.add_space(8.0);
+        let changed_take_all = ui
+            .add_enabled(
+                enabled,
+                egui::Checkbox::new(&mut self.additional.take_all, t!("app-additional-take-all")),
+            )
+            .changed();
+        if changed_take_all {
+            for group in &mut self.additional.groups {
+                for (_, checked) in &mut group.candidates {
+                    *checked = self.additional.take_all;
+                }
+            }
+            self.batch.confirmed = false;
+        }
         if ui
             .add_enabled(
                 enabled && !running && self.picker_receiver.is_none(),
@@ -151,6 +173,9 @@ impl WinAppMigratorApp {
         if changed {
             self.batch.confirmed = false;
         }
+        if enabled && self.additional.take_all && !running && self.additional.scope.is_empty() {
+            self.start_additional_search(batch);
+        }
     }
 
     fn start_additional_search(&mut self, batch: bool) {
@@ -169,7 +194,9 @@ impl WinAppMigratorApp {
         if apps.is_empty() {
             return;
         }
+        let take_all = self.additional.take_all;
         self.clear_additional_data();
+        self.additional.take_all = take_all;
         self.additional.scope = self.additional_scope();
         let profile = if batch {
             ProfileChoice::Default
@@ -262,7 +289,14 @@ impl WinAppMigratorApp {
         };
         loop {
             match receiver.try_recv() {
-                Ok(DataMessage::Group(group)) => self.additional.groups.push(group),
+                Ok(DataMessage::Group(mut group)) => {
+                    if self.additional.take_all {
+                        for (_, checked) in &mut group.candidates {
+                            *checked = true;
+                        }
+                    }
+                    self.additional.groups.push(group);
+                }
                 Ok(DataMessage::Status(status)) => self.additional.status = status,
                 Ok(DataMessage::Finished) => break,
                 Err(mpsc::TryRecvError::Disconnected) => {
@@ -283,6 +317,37 @@ impl WinAppMigratorApp {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn automatic_selection_ticks_all_new_candidates_in_each_app_group() {
+        let mut harness = crate::ui_tests::harness_with(ThemeMode::Dark, |app| {
+            app.set_batch_checked(0, true);
+            app.set_batch_checked(1, true);
+            let scope = app.additional_scope();
+            app.additional.scope = scope;
+            app.additional.take_all = true;
+            let (sender, receiver) = mpsc::channel();
+            app.additional.receiver = Some(receiver);
+            for index in 0..2 {
+                let selected = &app.apps[index];
+                let candidate = DataFolderCandidate {
+                    path: PathBuf::from(format!(r"D:\Project{index}")),
+                    evidence: vec!["test".into()], file_count: 1, total_bytes: 10, measured_all: true,
+                };
+                let _ = sender.send(DataMessage::Group(DataGroup {
+                    key: app_key(selected), name: selected.display_name.clone(), error: None,
+                    candidates: vec![(candidate, false)],
+                }));
+            }
+            let _ = sender.send(DataMessage::Finished);
+            app.poll_additional_data();
+            assert_eq!(app.selected_additional_groups().values().map(Vec::len).sum::<usize>(), 2);
+            app.additional.take_all = false; // Do not start a real scan of the fixture during the UI harness.
+        });
+        assert_eq!(harness.state().selected_additional_groups().values().map(Vec::len).sum::<usize>(), 2);
+        harness.state_mut().set_batch_checked(0, false);
+        assert!(harness.state().selected_additional_groups().is_empty());
+    }
 
     #[test]
     fn only_confirmed_folders_in_the_current_scope_are_used() {

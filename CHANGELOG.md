@@ -4,6 +4,11 @@ All notable project changes are tracked here.
 
 ## Unreleased — local batch edition
 
+- Added **Include all found additional folders automatically** for batch exports; selections
+  are recomputed when the set of apps changes and validated at export time.
+- Updated the bundled network client to snapshot local secondary drive letters independently,
+  route advertised drives over the encrypted paired link and warn about unavailable drives.
+
 - Added **Find additional data folders** for single and batch exports: bounded configuration,
   registry and shortcut hints, local file-URI support, evidence/size display and explicit per-app
   confirmation. A fresh export-time search revalidates picks.

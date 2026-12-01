@@ -13,6 +13,8 @@ pub const MAX_READ: u32 = 1024 * 1024;
 /// The most entries one listing answers with, so that no answer is too long for a message. A folder
 /// with more is listed in parts.
 pub const MAX_LISTED: usize = 2000;
+/// Reserved virtual namespace. It never names a physical folder on the Windows volume.
+pub const EXTRA_VOLUMES: &str = "WAM-Extra-Volumes-v1";
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "request", rename_all = "snake_case")]
@@ -61,6 +63,12 @@ pub struct About {
     pub architecture: String,
     /// When the snapshot everything is read from was taken, as that PC told the time.
     pub snapshot_taken: String,
+    /// Drive letters whose read-only snapshots are available. Empty for an older client.
+    #[serde(default)]
+    pub drives: Vec<String>,
+    /// Local drive letters that could not be snapshotted. Never silently treated as backed up.
+    #[serde(default)]
+    pub unavailable_drives: Vec<String>,
 }
 
 /// A file, a folder, or a link, as the snapshot has it.
@@ -128,6 +136,14 @@ pub fn decode<T: DeserializeOwned>(message: &[u8]) -> Result<(T, &[u8])> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn older_client_about_defaults_to_windows_drive_only() {
+        let json = r#"{"client_version":"0.7.4","computer_name":"OLD-PC","windows_name":"Windows 11","architecture":"AMD64","snapshot_taken":"now"}"#;
+        let about: About = serde_json::from_str(json).expect("older client identity");
+        assert!(about.drives.is_empty());
+        assert!(about.unavailable_drives.is_empty());
+    }
 
     #[test]
     fn a_header_and_its_body_come_back_as_they_went() {

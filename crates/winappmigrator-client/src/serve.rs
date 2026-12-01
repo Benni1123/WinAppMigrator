@@ -10,7 +10,8 @@ use std::path::{Path, PathBuf};
 use winappmigrator_link::channel::SecureChannel;
 use winappmigrator_link::paths::names_of;
 use winappmigrator_link::protocol::{
-    About, Entry, EntryKind, FailureKind, MAX_LISTED, MAX_READ, Request, Response, decode, encode,
+    About, EXTRA_VOLUMES, Entry, EntryKind, FailureKind, MAX_LISTED, MAX_READ, Request, Response,
+    decode, encode,
 };
 use winappmigrator_link::{LinkError, Result};
 
@@ -32,6 +33,16 @@ pub fn serve<S: Read + Write>(
     root: &Path,
     about: &About,
 ) -> Result<u64> {
+    serve_volumes(channel, root, &[], about)
+}
+
+/// Read only explicitly snapshotted local volumes. No live-drive fallback and no mount traversal.
+pub fn serve_volumes<S: Read + Write>(
+    channel: &mut SecureChannel<S>,
+    root: &Path,
+    volumes: &[(String, PathBuf)],
+    about: &About,
+) -> Result<u64> {
     let mut checked = HashSet::new();
     let mut answered = 0;
     loop {
@@ -50,7 +61,7 @@ pub fn serve<S: Read + Write>(
             Err(error) => return Err(error),
         };
         let (request, _) = decode::<Request>(&message)?;
-        let (response, body) = answer(request, root, about, &mut checked);
+        let (response, body) = answer_volumes(request, root, volumes, about, &mut checked);
         channel.send(&encode(&response, &body)?)?;
         answered += 1;
     }
@@ -58,6 +69,114 @@ pub fn serve<S: Read + Write>(
 
 /// The response to one request, and the bytes after it.
 pub fn answer(
+    request: Request,
+    root: &Path,
+    about: &About,
+    checked: &mut HashSet<PathBuf>,
+) -> (Response, Vec<u8>) {
+    answer_volumes(request, root, &[], about, checked)
+}
+
+pub fn answer_volumes(
+    request: Request,
+    root: &Path,
+    volumes: &[(String, PathBuf)],
+    about: &About,
+    checked: &mut HashSet<PathBuf>,
+) -> (Response, Vec<u8>) {
+    let path = match &request {
+        Request::About => None,
+        Request::Describe { path } | Request::List { path, .. } | Request::Read { path, .. } => {
+            Some(path.as_str())
+        }
+    };
+    if let Some(path) = path {
+        let Some(names) = names_of(path) else {
+            return (
+                Response::Failed {
+                    kind: FailureKind::Refused,
+                    message: "Invalid volume-relative path.".into(),
+                },
+                Vec::new(),
+            );
+        };
+        if names
+            .first()
+            .is_some_and(|name| name.eq_ignore_ascii_case(EXTRA_VOLUMES))
+        {
+            if names.len() == 1 {
+                let directory = |name: String| Entry {
+                    name,
+                    kind: EntryKind::Directory,
+                    len: 0,
+                    attributes: 0x10,
+                    modified: 0,
+                    created: 0,
+                    accessed: 0,
+                };
+                return match request {
+                    Request::Describe { .. } => (
+                        Response::Described {
+                            entry: directory(EXTRA_VOLUMES.into()),
+                        },
+                        Vec::new(),
+                    ),
+                    Request::List { from, .. } => (
+                        Response::Listed {
+                            entries: volumes
+                                .iter()
+                                .skip(from)
+                                .map(|(drive, _)| directory(drive[..1].to_owned()))
+                                .collect(),
+                            more: false,
+                        },
+                        Vec::new(),
+                    ),
+                    _ => (
+                        Response::Failed {
+                            kind: FailureKind::Refused,
+                            message: "That is a virtual directory.".into(),
+                        },
+                        Vec::new(),
+                    ),
+                };
+            }
+            let drive = names[1];
+            let selected = volumes.iter().find(|(letter, _)| {
+                drive.len() == 1
+                    && drive.as_bytes()[0].is_ascii_alphabetic()
+                    && letter.eq_ignore_ascii_case(&format!("{drive}:"))
+            });
+            let Some((_, snapshot_root)) = selected else {
+                return (
+                    Response::Failed {
+                        kind: FailureKind::Refused,
+                        message: "That drive has no approved snapshot.".into(),
+                    },
+                    Vec::new(),
+                );
+            };
+            let relative = names[2..].join("\\");
+            let routed = match request {
+                Request::Describe { .. } => Request::Describe { path: relative },
+                Request::List { from, .. } => Request::List {
+                    path: relative,
+                    from,
+                },
+                Request::Read { offset, length, .. } => Request::Read {
+                    path: relative,
+                    offset,
+                    length,
+                },
+                Request::About => Request::About,
+            };
+            return answer_primary(routed, snapshot_root, about, checked);
+        }
+    }
+    answer_primary(request, root, about, checked)
+}
+
+fn answer_primary(
     request: Request,
     root: &Path,
     about: &About,
@@ -268,6 +387,62 @@ fn failure(error: &io::Error) -> Refusal {
 mod tests {
     use super::*;
 
+    #[test]
+    fn secondary_snapshot_routes_only_the_advertised_drive() {
+        let Some(primary) = root() else { return };
+        let extra = primary.0.join("secondary");
+        assert!(fs::create_dir_all(extra.join(r"Program Files\Acme")).is_ok());
+        assert!(fs::write(extra.join(r"Program Files\Acme\app.exe"), b"SECONDARY").is_ok());
+        let volumes = vec![("D:".to_owned(), extra)];
+        let mut checked = HashSet::new();
+        let path = format!(r"{EXTRA_VOLUMES}\D\Program Files\Acme\app.exe");
+        let (response, bytes) = answer_volumes(
+            Request::Read {
+                path,
+                offset: 0,
+                length: 64,
+            },
+            &primary.0,
+            &volumes,
+            &about(),
+            &mut checked,
+        );
+        assert_eq!(response, Response::Read);
+        assert_eq!(bytes, b"SECONDARY");
+        let (response, _) = answer_volumes(
+            Request::Describe {
+                path: format!(r"{EXTRA_VOLUMES}\E\Program Files\Acme\app.exe"),
+            },
+            &primary.0,
+            &volumes,
+            &about(),
+            &mut checked,
+        );
+        assert!(matches!(
+            response,
+            Response::Failed {
+                kind: FailureKind::Refused,
+                ..
+            }
+        ));
+        let (response, _) = answer_volumes(
+            Request::Describe {
+                path: format!(r"{EXTRA_VOLUMES}\D\..\Windows\SAM"),
+            },
+            &primary.0,
+            &volumes,
+            &about(),
+            &mut checked,
+        );
+        assert!(matches!(
+            response,
+            Response::Failed {
+                kind: FailureKind::Refused,
+                ..
+            }
+        ));
+    }
+
     fn about() -> About {
         About {
             client_version: crate::VERSION.to_owned(),
@@ -275,6 +450,8 @@ mod tests {
             windows_name: "Windows 7".to_owned(),
             architecture: "x86".to_owned(),
             snapshot_taken: String::new(),
+            drives: Vec::new(),
+            unavailable_drives: Vec::new(),
         }
     }
 

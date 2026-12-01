@@ -499,9 +499,101 @@ pub(crate) fn remote_of(path: &Path) -> Option<io::Result<(Arc<RemotePc>, String
     Some(Ok((remote, names.join("\\"))))
 }
 
+/// A secondary source drive is reachable only if the paired client explicitly advertised it.
+pub(crate) fn drive_root(root: &Path, drive: char) -> Option<PathBuf> {
+    let (remote, relative) = remote_of(root)?.ok()?;
+    if !relative.is_empty() || !drive.is_ascii_alphabetic() {
+        return None;
+    }
+    let letter = format!("{}:", drive.to_ascii_uppercase());
+    if !remote
+        .about
+        .drives
+        .iter()
+        .any(|known| known.eq_ignore_ascii_case(&letter))
+    {
+        return None;
+    }
+    Some(
+        root.join(winappmigrator_link::protocol::EXTRA_VOLUMES)
+            .join(drive.to_ascii_uppercase().to_string()),
+    )
+}
+
+pub(crate) fn is_extra_volume_path(path: &Path) -> bool {
+    match path.components().next() {
+        Some(Component::Normal(name)) => name.to_str().is_some_and(|name| {
+            name.eq_ignore_ascii_case(winappmigrator_link::protocol::EXTRA_VOLUMES)
+        }),
+        _ => false,
+    }
+}
+
+pub(crate) fn extra_logical_path(root: &Path, relative: &Path) -> Option<PathBuf> {
+    let mut parts = relative.components();
+    parts.next()?;
+    let Component::Normal(name) = parts.next()? else {
+        return None;
+    };
+    let name = name.to_str()?;
+    if name.len() != 1 {
+        return None;
+    }
+    let drive = name.chars().next()?;
+    drive_root(root, drive)?;
+    let mut logical = PathBuf::from(format!("{}:\\", drive.to_ascii_uppercase()));
+    for part in parts {
+        let Component::Normal(name) = part else {
+            return None;
+        };
+        let name = name.to_str()?;
+        if !winappmigrator_link::paths::is_ordinary_name(name) {
+            return None;
+        }
+        logical.push(name);
+    }
+    Some(logical)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::system_context::VolumeMap;
+
+    #[test]
+    fn advertised_secondary_drive_maps_to_source_letter_and_back() {
+        let remote = paired(|request| match request {
+            Request::About => {
+                let mut info = about();
+                info.drives = vec!["C:".into(), "D:".into()];
+                Some((Response::About(info), Vec::new()))
+            }
+            _ => Some((
+                Response::Failed {
+                    kind: FailureKind::NotFound,
+                    message: "fixture".into(),
+                },
+                Vec::new(),
+            )),
+        });
+        let root = remote.root();
+        let volume = VolumeMap {
+            volume_root: root.clone(),
+            system_drive: 'C',
+        };
+        let logical = Path::new(r"D:\Projects\Example\data.txt");
+        let readable = volume
+            .to_volume(logical)
+            .expect("secondary drive advertised");
+        assert_eq!(volume.to_logical(&readable).as_deref(), Some(logical));
+        assert!(
+            readable
+                .to_string_lossy()
+                .contains(winappmigrator_link::protocol::EXTRA_VOLUMES)
+        );
+        assert!(volume.to_volume(Path::new(r"E:\Private\x.txt")).is_none());
+        disconnect(&remote);
+    }
     use std::net::TcpListener;
     use std::thread;
 
@@ -571,6 +663,8 @@ mod tests {
             windows_name: "Windows 7".to_owned(),
             architecture: "AMD64".to_owned(),
             snapshot_taken: String::new(),
+            drives: Vec::new(),
+            unavailable_drives: Vec::new(),
         }
     }
 

@@ -10,6 +10,8 @@ app-name = WinAppMigrator
 app-tagline = Turn an installed app into a self-extracting installer
 app-batch-open = Multi-select / Batch
 app-additional-search = Find additional data folders
+app-additional-take-all = Include all found additional folders automatically
+app-source-drives-unavailable = WARNING: These drives could not be snapshotted and are NOT backed up over the network: { $drives }. Copy their data separately or reconnect the client after resolving the snapshot issue.
 app-additional-cancel = Cancel folder search
 app-additional-running = Looking for additional data folders
 app-additional-finished = Search finished. Review and tick only folders you want.
@@ -401,7 +403,8 @@ app-client-note =
        Network PC..., pick this PC, and type the code.
     4. When the new PC is done, press Enter in the client's window, or close it.
 
-    It only reads. While it runs it keeps a snapshot of the Windows drive and lets
-    its own two ports through Windows Firewall from your local network, and it
-    removes both when it stops. What crosses the network is encrypted, and only a
-    PC that has the code can read anything.
+    It only reads. It takes snapshots of the Windows drive and other available
+    local drives; unavailable drives are shown and NOT backed up. It temporarily
+    opens its own two ports to the local network and removes its snapshots and
+    firewall rules when it stops. Network traffic is encrypted; pairing needs
+    the code.

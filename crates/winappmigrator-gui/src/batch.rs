@@ -121,7 +121,9 @@ impl WinAppMigratorApp {
         if self.is_building() {
             return;
         }
+        let take_all = self.additional.take_all();
         self.clear_additional_data();
+        self.additional.set_take_all(take_all);
         if checked {
             self.batch.selected.insert(index);
             if self.batch.output.is_empty() {

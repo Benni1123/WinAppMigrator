@@ -9,7 +9,6 @@ use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::Duration;
 
-use winappmigrator_client::serve::serve;
 use winappmigrator_client::system::{
     RunState, Snapshot, about_this_pc, new_code, open_firewall, start_caretaker,
 };
@@ -132,7 +131,22 @@ fn run() -> io::Result<()> {
         state.end(Some(&snapshot));
         return Err(error);
     }
-    let about = about_this_pc(&snapshot.taken);
+    let mut about = about_this_pc(&snapshot.taken);
+    about.drives = snapshot.drives();
+    about.unavailable_drives = snapshot.unavailable.clone();
+    println!(
+        "{}",
+        t!("client-available-drives", drives = about.drives.join(", "))
+    );
+    if !about.unavailable_drives.is_empty() {
+        println!(
+            "{}",
+            t!(
+                "client-unavailable-drives",
+                drives = about.unavailable_drives.join(", ")
+            )
+        );
+    }
     // `--code 123456` sets the first code, for a script that starts the client and the builder both.
     // It still has to be typed into the builder, and wrong ones still replace it.
     let given = argument_after(std::env::args(), CODE)
@@ -204,6 +218,11 @@ fn run() -> io::Result<()> {
     println!();
 
     let root = snapshot.root.clone();
+    let extra_roots: Vec<_> = snapshot
+        .additional
+        .iter()
+        .map(|(drive, snapshot)| (drive.clone(), snapshot.root.clone()))
+        .collect();
     let serving_code = Arc::clone(&code);
     thread::spawn(move || {
         let mut wrong = 0;
@@ -227,7 +246,12 @@ fn run() -> io::Result<()> {
                     let _ = channel.stream().set_read_timeout(Some(IDLE_LIMIT));
                     let _ = channel.stream().set_write_timeout(Some(SEND_LIMIT));
                     println!("{}", t!("client-paired", from = from.as_str()));
-                    match serve(&mut channel, &root, &about) {
+                    match winappmigrator_client::serve::serve_volumes(
+                        &mut channel,
+                        &root,
+                        &extra_roots,
+                        &about,
+                    ) {
                         Ok(answered) => println!(
                             "{}",
                             t!(

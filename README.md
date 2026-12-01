@@ -28,6 +28,21 @@ folders, links, unreadable files and folders past the depth limit can be skipped
 These ZIPs are **not encrypted** and may hold confidential data even with sensitive capture off.
 Repeated exports reserve a new ZIP filename rather than overwrite an earlier supplemental backup.
 
+**Automatic batch choice:** enable **Include all found additional folders automatically** in
+the batch panel. The search starts for every selected app; all eligible suggestions are selected
+without extra clicks. Changing the batch selection searches again. This is limited to folders
+the heuristic discovers and the safety rules allow; it is **not a full-PC backup**. Review sizes,
+available space and the resulting per-app skipped-file list before relying on it.
+
+**Network:** the bundled client snapshots the old PC's local lettered volumes (including a
+secondary `D:` when available). Extra drive paths referenced by an app's settings can then be
+suggested and exported. The Windows-volume scan still discovers the installed applications.
+Only snapshot-backed drives are readable; volumes without VSS support or snapshot permission
+are explicitly warned about and **not silently included**. UNC shares, unmounted volumes and
+system-wide unrelated files are not included. Replace an earlier WinAppMigrator Client with the
+client saved from this new EXE on the old laptop before connecting. Both sides must support
+secondary-drive snapshots; old clients still work for the Windows drive only.
+
 **Optional sensitive-file capture:** both the single-app screen and batch panel have an
 **Include sensitive files** checkbox, off by default. It includes discovered app-scoped cookies,
 session files, `.env` files and private-key files unchanged. Enable **User Data** as well for

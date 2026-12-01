@@ -7,6 +7,8 @@
 
 
 ## Starting
+client-available-drives = Schreibgeschützte Snapshots verfügbar: { $drives }
+client-unavailable-drives = WARNUNG: Kein Snapshot/Lesezugriff für: { $drives }
 
 # Shown only in English, in place of a right-to-left language the console cannot show. { $language } is that
 # language's name in English, such as Arabic.

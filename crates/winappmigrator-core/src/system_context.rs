@@ -177,6 +177,26 @@ impl VolumeMap {
     /// out of a volume mounted on a folder, and so could `.. ` once Windows drops the space. A
     /// path already on the drive stays where it is.
     pub fn to_volume(&self, recorded: &Path) -> Option<PathBuf> {
+        if let Some((drive, tail)) = source_drive_path(recorded) {
+            if !drive.eq_ignore_ascii_case(&self.system_drive) {
+                let mut mapped = crate::remote::drive_root(&self.volume_root, drive)?;
+                for part in tail.components() {
+                    let Component::Normal(name) = part else {
+                        return None;
+                    };
+                    if !is_ordinary_name(name) {
+                        return None;
+                    }
+                    mapped.push(name);
+                }
+                return Some(mapped);
+            }
+            if crate::remote::remote_of(&self.volume_root).is_some()
+                && crate::remote::is_extra_volume_path(&tail)
+            {
+                return None;
+            }
+        }
         let tail = strip_prefix_ignore_case(recorded, &self.volume_root)
             .or_else(|| self.below_system_drive(recorded))?;
         let mut on_volume = self.volume_root.clone();
@@ -210,6 +230,11 @@ impl VolumeMap {
     /// What the source PC called a path on this drive, which is what its registry calls it.
     pub fn to_logical(&self, on_volume: &Path) -> Option<PathBuf> {
         let tail = strip_prefix_ignore_case(on_volume, &self.volume_root)?;
+        if crate::remote::remote_of(&self.volume_root).is_some()
+            && crate::remote::is_extra_volume_path(&tail)
+        {
+            return crate::remote::extra_logical_path(&self.volume_root, &tail);
+        }
         let mut logical = self.logical_root();
         logical.push(tail);
         Some(logical)
@@ -261,6 +286,21 @@ impl VolumeMap {
         }
         true
     }
+}
+
+fn source_drive_path(path: &Path) -> Option<(char, PathBuf)> {
+    let mut parts = path.components();
+    let Component::Prefix(prefix) = parts.next()? else {
+        return None;
+    };
+    let drive = match prefix.kind() {
+        Prefix::Disk(drive) | Prefix::VerbatimDisk(drive) => char::from(drive),
+        _ => return None,
+    };
+    if parts.next()? != Component::RootDir {
+        return None;
+    }
+    Some((drive, parts.as_path().to_path_buf()))
 }
 
 /// A recorded path as Windows would read it. A name cannot end in a dot or a space, so Windows drops

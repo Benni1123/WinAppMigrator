@@ -186,6 +186,8 @@ pub fn about_this_pc(snapshot_taken: &str) -> About {
         windows_name,
         architecture: value(ENVIRONMENT_KEY, "PROCESSOR_ARCHITECTURE"),
         snapshot_taken: snapshot_taken.to_owned(),
+        drives: Vec::new(),
+        unavailable_drives: Vec::new(),
     }
 }
 
@@ -422,12 +424,49 @@ pub struct Snapshot {
     pub root: PathBuf,
     /// When it was taken, as WMI says.
     pub taken: String,
+    pub additional: Vec<(String, Snapshot)>,
+    pub unavailable: Vec<String>,
 }
 
 impl Snapshot {
     /// Take one of the drive Windows is on, and record it before anything else can fail.
     pub fn take(state: &mut RunState) -> io::Result<Self> {
         let drive = system_drive();
+        let mut primary = Self::take_drive(state, &drive)?;
+        let output = match powershell(
+            "Get-WmiObject Win32_LogicalDisk | Where-Object { $_.DriveType -eq 3 -or $_.DriveType -eq 2 } | ForEach-Object { [Console]::Out.WriteLine($_.DeviceID) }",
+        ) {
+            Ok(output) => output,
+            Err(error) => {
+                primary.remove();
+                return Err(error);
+            }
+        };
+        if !output.status.success() {
+            primary.remove();
+            return Err(io::Error::other("Local drives could not be enumerated."));
+        }
+        for extra in text_of(&output).lines().map(str::trim) {
+            if extra.eq_ignore_ascii_case(&drive) || !is_drive_letter(extra) {
+                continue;
+            }
+            match Self::take_drive(state, extra) {
+                Ok(snapshot) => primary
+                    .additional
+                    .push((extra.to_ascii_uppercase(), snapshot)),
+                Err(error) => {
+                    eprintln!("{}: {error}", extra);
+                    primary.unavailable.push(extra.to_ascii_uppercase());
+                }
+            }
+        }
+        Ok(primary)
+    }
+
+    fn take_drive(state: &mut RunState, drive: &str) -> io::Result<Self> {
+        if !is_drive_letter(drive) {
+            return Err(io::Error::other("Not a local drive letter."));
+        }
         // PowerShell 2.0, as Windows 7 has it: no `::new`, no `-LiteralPath` on `Get-Acl`.
         let script = format!(
             "$r = ([wmiclass]'root\\cimv2:Win32_ShadowCopy').Create('{drive}\\', 'ClientAccessible'); \
@@ -441,7 +480,7 @@ impl Snapshot {
         let (Some(id), Some(device), taken) = (parts.next(), parts.next(), parts.next()) else {
             return Err(io::Error::other(t!(
                 "client-snapshot-failed",
-                drive = drive.as_str(),
+                drive = drive,
                 details = format!("{text} {}", String::from_utf8_lossy(&output.stderr).trim())
             )));
         };
@@ -451,21 +490,40 @@ impl Snapshot {
         {
             return Err(io::Error::other(t!(
                 "client-snapshot-failed",
-                drive = drive.as_str(),
+                drive = drive,
                 details = text.as_str()
             )));
         }
-        state.note(&format!("snapshot {id}"))?;
+        if let Err(error) = state.note(&format!("snapshot {id}")) {
+            remove_snapshot(id);
+            return Err(error);
+        }
         Ok(Self {
             id: id.to_owned(),
             root: PathBuf::from(format!("{device}\\")),
             taken: taken.unwrap_or_default().to_owned(),
+            additional: Vec::new(),
+            unavailable: Vec::new(),
         })
     }
 
     pub fn remove(&self) {
+        for (_, snapshot) in &self.additional {
+            snapshot.remove();
+        }
         remove_snapshot(&self.id);
     }
+
+    pub fn drives(&self) -> Vec<String> {
+        std::iter::once(system_drive())
+            .chain(self.additional.iter().map(|(drive, _)| drive.clone()))
+            .collect()
+    }
+}
+
+fn is_drive_letter(drive: &str) -> bool {
+    let bytes = drive.as_bytes();
+    bytes.len() == 2 && bytes[0].is_ascii_alphabetic() && bytes[1] == b':'
 }
 
 fn remove_snapshot(id: &str) {

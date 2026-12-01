@@ -6,6 +6,8 @@
 # does.
 
 ## Starting
+client-available-drives = Read-only snapshots available: { $drives }
+client-unavailable-drives = WARNING: no snapshot/read access for: { $drives }
 
 # Shown only in English, in place of a right-to-left language the console cannot show. { $language } is that
 # language's name in English, such as Arabic.
